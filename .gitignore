@@ -1,0 +1,32 @@
+# dependencies and build
+node_modules/
+.next/
+.next-*/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# local uploads / caches
+.data/
+apps/web/.data/
+
+# screenshots captured on the machine (keep design/mockups/png/)
+grokbot-shots/
+**/grokbot-shots/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

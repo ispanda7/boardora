@@ -1,0 +1,9 @@
+title = "boardora"
+[allowlist]
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next(/|$)''',
+  '''(^|/)\.next-''',
+  '''pnpm-lock\.yaml$''',
+  '''package-lock\.json$''',
+]
