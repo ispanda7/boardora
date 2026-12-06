@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Members · Design team · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+<!--
+  a11y: Members table uses th scope; mobile cards expose data-label.
+  Role control is a button (not native select) opening a listbox pattern.
+  Status chips use icon+text. Owner row locked with tooltip. Targets ≥24px.
+-->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ws-app" id="app">
+  <div class="ws-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="ws-sidebar" aria-label="Workspace">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher">
+      <span class="mono">DT</span>
+      <span class="meta"><strong>Design team</strong><span>Owner</span></span>
+      <span class="chev">▾</span>
+    </button>
+    <nav class="ws-nav" aria-label="Primary">
+      <a href="03-workspace-home-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/></svg></span><span>Home</span></a>
+      <a href="04-board-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11"/></svg></span><span>Boards</span><span class="count">3</span></a>
+      <a href="05-doc-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg></span><span>Docs</span><span class="count">5</span></a>
+      <a href="11-package-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4z"/><path d="M12 12v9M4 7l8 5 8-5"/></svg></span><span>Review &amp; send</span><span class="badge alert">1</span></a>
+      <div class="ws-settings-group">
+        <div class="ws-nav-label">Settings</div>
+        <a class="active" href="07-members-v2.html" aria-current="page"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M21 19c0-2.2-1.5-3.8-4-4.2"/></svg></span><span>Members</span></a>
+        <a href="07-settings-v2-signin.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span>Sign-in methods</span></a>
+        <a href="#"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2"/></svg></span><span>Workspace</span></a>
+      </div>
+    </nav>
+    <div class="ws-user">
+      <span class="av">OW<span class="presence"></span></span>
+      <span class="meta"><strong>You</strong><span>owner@example.com</span></span>
+      <button type="button" class="lang">EN</button>
+    </div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation" onclick="document.getElementById('app').classList.add('drawer-open')">☰</button>
+      <nav class="ws-crumb">
+        <a href="03-workspace-home-v2.html">Design team</a><span class="sep">/</span>
+        <span class="here">Members</span>
+      </nav>
+      <button type="button" class="ws-search"><span>Search…</span><kbd>⌘K</kbd></button>
+      <div class="ws-top-actions">
+        <div class="split-btn"><button type="button" class="main">＋ <span class="label">New</span></button><button type="button" class="caret">▾</button></div>
+        <button type="button" class="icon-btn" aria-label="Notifications"><span class="dot"></span>🔔</button>
+      </div>
+    </header>
+    <main id="main" class="ws-content wide">
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Settings">
+          <a href="#">General</a>
+          <a class="active" href="07-members-v2.html" aria-current="page">Members</a>
+          <a href="07-settings-v2-signin.html">Sign-in methods</a>
+          <a class="danger" href="#">Danger zone</a>
+        </nav>
+        <div class="settings-body">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+            <div>
+              <h1>Members · 8</h1>
+              <p class="lead">People who can open boards, docs, and packages in Design team.</p>
+            </div>
+            <a class="btn btn-primary" href="07-members-v2-invite.html">Invite people</a>
+          </div>
+
+          <div class="members-toolbar">
+            <div class="search-box" role="search">⌕ Search name or email</div>
+            <div class="filter-menu-wrap">
+              <button type="button" class="filter-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by role">All roles <span class="chev" aria-hidden="true">▾</span></button>
+            </div>
+            <div class="filter-menu-wrap">
+              <button type="button" class="filter-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by status">All statuses <span class="chev" aria-hidden="true">▾</span></button>
+            </div>
+            <span class="seat-hint">5 of 10 seats used · Active members</span>
+          </div>
+
+          <div class="panel members-panel">
+            <div class="members-table-scroll">
+            <table class="members-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="width:36px"><input type="checkbox" aria-label="Select all" checked /></th>
+                  <th scope="col">Person</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Last active</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="skip">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label=""><input type="checkbox" aria-label="Select You" disabled /></td>
+                  <td data-label="Person">
+                    <div class="who">
+                      <span class="av" style="background:var(--av-1)">OW<span class="presence"></span></span>
+                      <div><strong>You</strong><span>owner@example.com</span></div>
+                    </div>
+                  </td>
+                  <td data-label="Role">
+                    <span class="tip-wrap">
+                      <span class="tip" id="owner-tip" role="tooltip">Transfer ownership first</span>
+                      <button type="button" class="role-btn locked" disabled aria-describedby="owner-tip">Owner ▾</button>
+                    </span>
+                  </td>
+                  <td data-label="Last active">Now</td>
+                  <td data-label="Status"><span class="status-chip status-active"><span class="dot-s" aria-hidden="true"></span>Active</span></td>
+                  <td data-label=""><button type="button" class="overflow-btn" aria-label="More" disabled>⋯</button></td>
+                </tr>
+                <tr>
+                  <td data-label=""><input type="checkbox" aria-label="Select Mali" checked /></td>
+                  <td data-label="Person">
+                    <div class="who">
+                      <span class="av" style="background:var(--av-2)">MA<span class="presence"></span></span>
+                      <div><strong>Mali S.</strong><span>mali@example.com</span></div>
+                    </div>
+                  </td>
+                  <td data-label="Role"><a class="role-btn" href="07-members-v2-role-menu.html">Editor ▾</a></td>
+                  <td data-label="Last active">48m ago</td>
+                  <td data-label="Status"><span class="status-chip status-active"><span class="dot-s"></span>Active</span></td>
+                  <td data-label=""><button type="button" class="overflow-btn" aria-label="More for Mali">⋯</button></td>
+                </tr>
+                <tr>
+                  <td data-label=""><input type="checkbox" aria-label="Select Somchai" checked /></td>
+                  <td data-label="Person">
+                    <div class="who">
+                      <span class="av" style="background:var(--av-3)">SO</span>
+                      <div><strong>Somchai P.</strong><span>somchai@example.com</span></div>
+                    </div>
+                  </td>
+                  <td data-label="Role"><button type="button" class="role-btn">Viewer ▾</button></td>
+                  <td data-label="Last active">Yesterday</td>
+                  <td data-label="Status"><span class="status-chip status-active"><span class="dot-s"></span>Active</span></td>
+                  <td data-label=""><button type="button" class="overflow-btn" aria-label="More">⋯</button></td>
+                </tr>
+                <tr>
+                  <td data-label=""><input type="checkbox" aria-label="Select Anan" /></td>
+                  <td data-label="Person">
+                    <div class="who">
+                      <span class="av" style="background:var(--av-4)">AN</span>
+                      <div><strong>Anan K.</strong><span>anan@example.com</span></div>
+                    </div>
+                  </td>
+                  <td data-label="Role"><button type="button" class="role-btn">Admin ▾</button></td>
+                  <td data-label="Last active">3d ago</td>
+                  <td data-label="Status"><span class="status-chip status-active"><span class="dot-s"></span>Active</span></td>
+                  <td data-label=""><button type="button" class="overflow-btn" aria-label="More">⋯</button></td>
+                </tr>
+                <tr>
+                  <td data-label=""><input type="checkbox" aria-label="Select Prae" /></td>
+                  <td data-label="Person">
+                    <div class="who">
+                      <span class="av" style="background:var(--av-5)">PR</span>
+                      <div><strong>Prae W.</strong><span>prae@example.com</span></div>
+                    </div>
+                  </td>
+                  <td data-label="Role"><button type="button" class="role-btn">Commenter ▾</button></td>
+                  <td data-label="Last active">5d ago</td>
+                  <td data-label="Status"><span class="status-chip status-suspended"><span class="dot-s"></span>Suspended</span></td>
+                  <td data-label=""><button type="button" class="overflow-btn" aria-label="More">⋯</button></td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+            <div class="bulk-bar" role="region" aria-label="Bulk actions">
+              <span>2 selected</span>
+              <button type="button" class="btn btn-ghost btn-sm">Change role</button>
+              <button type="button" class="btn btn-danger btn-sm">Remove</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+          </div>
+
+          <section class="pending-block" aria-labelledby="pend-h">
+            <h2 id="pend-h">Pending invitations · 2</h2>
+            <div class="panel" style="overflow:auto">
+              <table class="members-table">
+                <thead>
+                  <tr><th>Email</th><th>Role</th><th>Expires</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-label="Email"><div class="who"><span class="av" style="background:var(--av-6)">NI</span><div><strong>nida@example.com</strong><span>Invited by you</span></div></div></td>
+                    <td data-label="Role">Viewer</td>
+                    <td data-label="Expires"><span class="status-chip status-invited"><span class="dot-s"></span>Invited · 5 days</span></td>
+                    <td data-label="Actions"><div class="invite-actions"><button type="button" class="btn btn-ghost btn-sm">Resend</button><button type="button" class="btn btn-danger btn-sm">Revoke</button></div></td>
+                  </tr>
+                  <tr>
+                    <td data-label="Email"><div class="who"><span class="av" style="background:var(--av-5)">KA</span><div><strong>kasem@example.com</strong><span>Invited by Mali</span></div></div></td>
+                    <td data-label="Role">Editor</td>
+                    <td data-label="Expires"><span class="status-chip status-invited"><span class="dot-s"></span>Invited · 2 days</span></td>
+                    <td data-label="Actions"><div class="invite-actions"><button type="button" class="btn btn-ghost btn-sm">Resend</button><button type="button" class="btn btn-danger btn-sm">Revoke</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <details class="role-help">
+            <summary class="role-help-trigger">What can each role do?</summary>
+            <div class="matrix">
+              <table>
+                <thead>
+                  <tr><th>Permission</th><th>Owner</th><th>Admin</th><th>Editor</th><th>Commenter</th><th>Viewer</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Edit boards &amp; docs</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+                  <tr><td>Comment</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td></tr>
+                  <tr><td>Review &amp; send package</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+                  <tr><td>Invite / change roles</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+                  <tr><td>Sign-in &amp; danger zone</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    </main>
+  </div>
+  <nav class="ws-mobile-tabs" aria-label="Mobile">
+    <a href="03-workspace-home-v2.html">⌂ Home</a>
+    <a href="04-board-v2.html">▦ Boards</a>
+    <a href="05-doc-v2.html">¶ Docs</a>
+    <a href="11-package-v2.html">⇪ Review</a>
+    <a class="active" href="07-members-v2.html">⋯ More</a>
+  </nav>
+  <button type="button" class="ws-fab" aria-label="New">＋</button>
+</div>
+<details class="design-notes no-capture">
+  <summary>Design notes (not captured)</summary>
+  <ul>
+    <li>Role dropdown: Enter/Space opens; ↑↓ move; Enter selects; Esc closes; focus returns to trigger.</li>
+    <li>Focus ring uses 2px <code>--sn-focus</code>; see <a href="07-members-v2-role-menu.html">role menu open state</a>.</li>
+    <li>Bulk bar sticks to bottom of members panel / above mobile tabs; announces selection count.</li>
+    <li>Owner role locked until ownership is transferred (tooltip + disabled control).</li>
+    <li>Filters use the same custom menu-button pattern as the role picker (no native selects).</li>
+  </ul>
+</details>
+</body>
+</html>

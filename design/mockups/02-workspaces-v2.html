@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Workspaces · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ws-app no-workspace" id="app">
+  <div class="ws-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="ws-sidebar" aria-label="App">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher" aria-label="Boardora">
+      <span class="mono" style="background:#0A0F1C;padding:0;overflow:hidden">
+        <img src="boardora-mark.svg" alt="" width="32" height="32" style="display:block;border-radius:8px" />
+      </span>
+      <span class="meta"><strong>Boardora</strong><span>All workspaces</span></span>
+    </button>
+    <nav class="ws-nav" aria-label="Primary">
+      <a class="active" href="02-workspaces-v2.html" aria-current="page"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><span>Workspaces</span></a>
+      <a href="#"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 19c0-3.5 3-6 7-6s7 2.5 7 6"/></svg></span><span>Account</span></a>
+    </nav>
+    <div class="ws-user">
+      <span class="av" style="background:var(--av-1)">OW<span class="presence"></span></span>
+      <span class="meta"><strong>You</strong><span>owner@example.com</span></span>
+      <button type="button" class="lang" aria-label="Language">EN</button>
+    </div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation" onclick="document.getElementById('app').classList.add('drawer-open')">☰</button>
+      <nav class="ws-crumb" aria-label="Breadcrumb"><span class="here">Workspaces</span></nav>
+      <button type="button" class="ws-search" aria-label="Search"><span>Search workspaces…</span><kbd>⌘K</kbd></button>
+      <div class="ws-top-actions">
+        <button type="button" class="icon-btn" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 7H3s3 0 3-7"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></button>
+        <button type="button" class="icon-btn" aria-label="Help">?</button>
+      </div>
+    </header>
+    <main id="main" class="ws-content">
+      <div class="ws-page-head">
+        <div>
+          <h1>Your workspaces</h1>
+          <p class="muted" style="margin:4px 0 0">Open a workspace to continue boards, docs, and Review &amp; send.</p>
+        </div>
+        <div class="row">
+          <a class="btn btn-ghost" href="#join">Join with invite code</a>
+          <a class="btn btn-primary" href="#create">Create workspace</a>
+        </div>
+      </div>
+
+      <div class="ws-cards">
+        <a class="ws-card" href="03-workspace-home-v2.html">
+          <div class="top">
+            <span class="mono" style="background:#0A0F1C">DT</span>
+            <div>
+              <h2>Design team</h2>
+              <span class="chip chip-owner" style="margin-top:4px">Owner</span>
+            </div>
+          </div>
+          <div class="facts">
+            <span>8 members</span>
+            <span>Active 48m ago</span>
+            <span>Package v3 pending</span>
+          </div>
+        </a>
+        <a class="ws-card" href="03-workspace-home-v2.html">
+          <div class="top">
+            <span class="mono" style="background:var(--av-2)">CP</span>
+            <div>
+              <h2>Client portal</h2>
+              <span class="chip chip-muted" style="margin-top:4px">Viewer</span>
+            </div>
+          </div>
+          <div class="facts">
+            <span>12 members</span>
+            <span>Active 2d ago</span>
+          </div>
+        </a>
+        <a class="ws-card" href="03-workspace-home-v2.html">
+          <div class="top">
+            <span class="mono" style="background:var(--av-3)">CD</span>
+            <div>
+              <h2>Campaign desk</h2>
+              <span class="chip" style="margin-top:4px">Editor</span>
+            </div>
+          </div>
+          <div class="facts">
+            <span>5 members</span>
+            <span>Active yesterday</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="create-panel" id="create">
+        <section class="panel">
+          <h2>Create a workspace</h2>
+          <p>A workspace holds boards, docs, people, and versioned packages for AI coder.</p>
+          <label class="lbl" for="ws-name">Workspace name</label>
+          <input id="ws-name" class="field" placeholder="For example, Launch team" maxlength="50" />
+          <p class="help">3–50 characters, unique among your workspaces. (0/50)</p>
+          <button type="button" class="btn btn-primary">Create workspace</button>
+        </section>
+        <section class="panel" id="join">
+          <h2>Join with invite code</h2>
+          <p>Paste a code from an email invite or a teammate.</p>
+          <label class="lbl" for="code">Invite code</label>
+          <input id="code" class="field" placeholder="boardora-xxxx-xxxx" />
+          <p class="help">Codes expire after 7 days.</p>
+          <button type="button" class="btn btn-ghost">Join workspace</button>
+        </section>
+      </div>
+    </main>
+  </div>
+  <nav class="ws-mobile-tabs" aria-label="Mobile">
+    <a class="active" href="02-workspaces-v2.html">⌂ Home</a>
+    <a href="#create">＋ New</a>
+    <a href="#join">Join</a>
+    <a href="#">⋯ More</a>
+  </nav>
+</div>
+</body>
+</html>

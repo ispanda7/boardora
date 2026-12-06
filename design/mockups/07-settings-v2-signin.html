@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign-in methods · Design team · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ws-app" id="app">
+  <div class="ws-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="ws-sidebar" aria-label="Workspace">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher"><span class="mono">DT</span><span class="meta"><strong>Design team</strong><span>Owner</span></span><span class="chev">▾</span></button>
+    <nav class="ws-nav" aria-label="Primary">
+      <a href="03-workspace-home-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/></svg></span><span>Home</span></a>
+      <a href="04-board-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11"/></svg></span><span>Boards</span><span class="count">3</span></a>
+      <a href="05-doc-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg></span><span>Docs</span><span class="count">5</span></a>
+      <a href="11-package-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4z"/><path d="M12 12v9M4 7l8 5 8-5"/></svg></span><span>Review &amp; send</span><span class="badge alert">1</span></a>
+      <div class="ws-settings-group">
+        <div class="ws-nav-label">Settings</div>
+        <a href="07-members-v2.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M21 19c0-2.2-1.5-3.8-4-4.2"/></svg></span><span>Members</span></a>
+        <a class="active" href="07-settings-v2-signin.html" aria-current="page"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span>Sign-in methods</span></a>
+        <a href="#"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg></span><span>Workspace</span></a>
+      </div>
+    </nav>
+    <div class="ws-user">
+      <span class="av">OW<span class="presence"></span></span>
+      <span class="meta"><strong>You</strong><span>owner@example.com</span></span>
+      <button type="button" class="lang">EN</button>
+    </div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation">☰</button>
+      <nav class="ws-crumb">
+        <a href="03-workspace-home-v2.html">Design team</a><span class="sep">/</span>
+        <span class="here">Sign-in methods</span>
+      </nav>
+      <button type="button" class="ws-search"><span>Search…</span><kbd>⌘K</kbd></button>
+      <div class="ws-top-actions">
+        <button type="button" class="icon-btn" aria-label="Help">?</button>
+      </div>
+    </header>
+    <main id="main" class="ws-content wide">
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Settings">
+          <a href="#">General</a>
+          <a href="07-members-v2.html">Members</a>
+          <a class="active" href="07-settings-v2-signin.html" aria-current="page">Sign-in methods</a>
+          <a class="danger" href="#">Danger zone</a>
+        </nav>
+        <div class="settings-body">
+          <h1>Sign-in methods</h1>
+          <p class="lead">Secrets are stored encrypted and never shown again. A method must be tested before it can be turned on.</p>
+
+          <section class="method-card">
+            <div class="top">
+              <div>
+                <strong>Email &amp; password</strong>
+                <div class="tiny muted">Default for Design team</div>
+              </div>
+              <span class="chip chip-ok">On · Tested</span>
+            </div>
+            <p class="tiny muted" style="margin:0 0 10px">Members sign in with workspace login link and password. Demo: owner@example.com</p>
+            <div class="row">
+              <button type="button" class="btn btn-ghost btn-sm">Require strong passwords</button>
+              <button type="button" class="btn btn-ghost btn-sm">Reset member passwords…</button>
+            </div>
+          </section>
+
+          <section class="method-card">
+            <div class="top">
+              <div>
+                <strong>SSO / OIDC</strong>
+                <div class="tiny muted">Google, Microsoft, Okta, custom OIDC</div>
+              </div>
+              <span class="coming">Coming soon</span>
+            </div>
+            <p class="tiny muted" style="margin:0">Google, Microsoft, Okta, or custom OIDC — configure issuer, client ID, and secret when available.</p>
+            <div style="margin-top:12px;padding:14px;border-radius:10px;background:var(--sn-surface);border:1px dashed var(--sn-border-strong)">
+              <div class="skel skel-block" style="width:40%;margin:0 0 8px"></div>
+              <div class="skel skel-block" style="width:70%;margin:0 0 8px"></div>
+              <div class="skel skel-block" style="width:55%;margin:0"></div>
+            </div>
+          </section>
+
+          <section class="panel panel-pad" style="margin-top:8px">
+            <h2 style="margin:0 0 8px;font-size:15px">Active sessions</h2>
+            <p class="tiny muted" style="margin:0 0 8px">Devices signed in as you in this workspace.</p>
+            <ul class="session-list">
+              <li>
+                <div>
+                  <strong>Chrome on Windows</strong>
+                  <div class="tiny muted">Bangkok · This device · Last active now</div>
+                </div>
+                <span class="chip chip-ok">Current</span>
+              </li>
+              <li>
+                <div>
+                  <strong>Safari on iPhone</strong>
+                  <div class="tiny muted">Bangkok · Last active yesterday 21:14</div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm">Revoke</button>
+              </li>
+              <li>
+                <div>
+                  <strong>Edge on Windows</strong>
+                  <div class="tiny muted">Chiang Mai · Last active 4d ago</div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm">Revoke</button>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <nav class="ws-mobile-tabs" aria-label="Mobile">
+    <a href="03-workspace-home-v2.html">⌂ Home</a>
+    <a href="04-board-v2.html">▦ Boards</a>
+    <a href="05-doc-v2.html">¶ Docs</a>
+    <a href="11-package-v2.html">⇪ Review</a>
+    <a class="active" href="07-settings-v2-signin.html">⋯ More</a>
+  </nav>
+</div>
+</body>
+</html>

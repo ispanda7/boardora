@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Invite people · Members · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ws-app" id="app">
+  <aside class="ws-sidebar" aria-label="Workspace">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher"><span class="mono">DT</span><span class="meta"><strong>Design team</strong><span>Owner</span></span><span class="chev">▾</span></button>
+    <nav class="ws-nav">
+      <a href="03-workspace-home-v2.html"><span class="ico">⌂</span><span>Home</span></a>
+      <a href="04-board-v2.html"><span class="ico">▦</span><span>Boards</span></a>
+      <a href="05-doc-v2.html"><span class="ico">¶</span><span>Docs</span></a>
+      <a href="11-package-v2.html"><span class="ico">⇪</span><span>Review &amp; send</span><span class="badge alert">1</span></a>
+      <div class="ws-settings-group">
+        <div class="ws-nav-label">Settings</div>
+        <a class="active" href="07-members-v2.html" aria-current="page"><span class="ico">👤</span><span>Members</span></a>
+        <a href="07-settings-v2-signin.html"><span class="ico">🔒</span><span>Sign-in methods</span></a>
+      </div>
+    </nav>
+    <div class="ws-user"><span class="av">OW</span><span class="meta"><strong>You</strong><span>owner@example.com</span></span><button type="button" class="lang">EN</button></div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <nav class="ws-crumb"><a href="03-workspace-home-v2.html">Design team</a><span class="sep">/</span><a href="07-members-v2.html">Members</a><span class="sep">/</span><span class="here">Invite</span></nav>
+      <button type="button" class="ws-search"><span>Search…</span><kbd>⌘K</kbd></button>
+    </header>
+    <main id="main" class="ws-content wide" style="filter:saturate(.85)">
+      <div class="settings-layout">
+        <nav class="settings-nav"><a href="#">General</a><a class="active" href="07-members-v2.html">Members</a><a href="07-settings-v2-signin.html">Sign-in methods</a><a class="danger" href="#">Danger zone</a></nav>
+        <div class="settings-body">
+          <h1>Members · 8</h1>
+          <p class="lead">People who can open boards, docs, and packages in Design team.</p>
+          <div class="panel" style="height:180px;opacity:.5" aria-hidden="true"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="overlay" role="presentation">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="inv-title">
+      <header>
+        <h2 id="inv-title">Invite people</h2>
+        <a class="icon-btn" href="07-members-v2.html" aria-label="Close">✕</a>
+      </header>
+      <div class="body">
+        <div class="banner-ok" style="background:#E8F7F1;color:#0C5C42;border:1px solid #9DD9C4;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px;font-weight:500">✓ Invite sent to mali.new@example.com · expires in 7 days</div>
+        <label class="lbl" for="emails">Email addresses</label>
+        <div class="chip-input" id="emails">
+          <span class="mail-chip">mali.new@example.com <button type="button" aria-label="Remove">×</button></span>
+          <span class="mail-chip err">not-an-email <button type="button" aria-label="Remove">×</button></span>
+          <span class="mail-chip err">owner@example.com <button type="button" aria-label="Remove">×</button></span>
+          <input type="text" placeholder="Type email and press Enter" aria-label="Add email" />
+        </div>
+        <p class="field-err">not-an-email is invalid · owner@example.com is already a member</p>
+
+        <label class="lbl" style="margin-top:14px">Role for invitees</label>
+        <div class="role-cards" role="radiogroup" aria-label="Role">
+          <label class="role-card"><input type="radio" name="role" /><div><strong>Admin</strong><span>Manage members and settings except ownership.</span></div></label>
+          <label class="role-card on"><input type="radio" name="role" checked /><div><strong>Editor</strong><span>Create and edit boards, docs, and packages; can send.</span></div></label>
+          <label class="role-card"><input type="radio" name="role" /><div><strong>Commenter</strong><span>Comment on docs and boards; cannot edit content.</span></div></label>
+          <label class="role-card"><input type="radio" name="role" /><div><strong>Viewer</strong><span>Read-only access to boards, docs, and frozen packages.</span></div></label>
+        </div>
+
+        <label class="lbl" for="msg" style="margin-top:14px">Message <span class="muted" style="font-weight:400">(optional)</span></label>
+        <textarea id="msg" class="field" rows="2" style="min-height:56px;resize:vertical" placeholder="Welcome to Design team — start from Idea board.">Welcome to Design team — start from Idea board and Launch PRD.</textarea>
+
+        <div class="toggle-row">
+          <div>
+            <strong style="font-size:13px">Also create link invite</strong>
+            <div class="tiny muted">Anyone with the link can join as Viewer for 7 days.</div>
+          </div>
+          <button type="button" class="toggle" aria-pressed="true" aria-label="Link invite on"></button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input class="field" readonly value="https://boardora.app/join/dt-7f3a" style="font-size:12px" />
+          <button type="button" class="btn btn-ghost btn-sm">Copy</button>
+        </div>
+      </div>
+      <footer>
+        <a class="btn btn-ghost" href="07-members-v2.html">Cancel</a>
+        <button type="button" class="btn btn-primary">Send invites</button>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- Success shown as in-drawer banner; toast variant for desktop above-fold demo -->
+  <div class="toast ok desktop-only" role="status" aria-live="polite">Invite sent to mali.new@example.com · expires in 7 days</div>
+</div>
+<details class="design-notes no-capture">
+  <summary>Design notes (not captured)</summary>
+  <p>Background page is visually dimmed while the invite drawer is open. Dual success: in-drawer banner + desktop toast.</p>
+</details>
+</body>
+</html>

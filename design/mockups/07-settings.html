@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign-in settings · Boardora</title>
+  <link rel="stylesheet" href="tokens.css" />
+  
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="app-header">
+  <div class="inner">
+    <a class="brand" href="02-workspaces.html"><img src="boardora-mark.svg" alt="" />Boardora</a>
+    <button type="button" class="lang" aria-label="Switch language">ภาษาไทย</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <div class="subnav" aria-label="Workspace"><a href="03-workspace-home.html" class="">Home</a><a href="04-board.html" class="">Boards</a><a href="05-doc.html" class="">Docs</a><a href="11-package.html" class="">Package</a><a href="07-settings.html" class="active">Settings</a></div>
+  
+<h1>Sign-in methods</h1>
+<p class="muted">Secrets are stored encrypted and are never shown again. A method must be tested before it can be turned on.</p>
+<div class="card">
+  <div class="row" style="justify-content:space-between"><strong>Google</strong><span class="muted">Off · Not tested</span></div>
+  <label class="block">Client ID<input class="field" placeholder="Client ID" /></label>
+  <label class="block">Client secret<input class="field" type="password" placeholder="Secret" /></label>
+  <div class="row" style="margin-top:12px">
+    <button class="btn btn-ghost">Save</button>
+    <button class="btn btn-ghost">Test</button>
+  </div>
+</div>
+
+</main>
+
+</body>
+</html>

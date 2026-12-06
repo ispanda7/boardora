@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>หน้าแรก · Design team · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+</head>
+<body>
+<a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<div class="ws-app" id="app">
+  <div class="ws-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="ws-sidebar" aria-label="เวิร์กสเปซ">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher" aria-label="สลับเวิร์กสเปซ">
+      <span class="mono" style="background:#0A0F1C">DT</span>
+      <span class="meta"><strong>Design team</strong><span>เจ้าของ</span></span>
+      <span class="chev">▾</span>
+    </button>
+    <nav class="ws-nav" aria-label="หลัก">
+      <a class="active" href="03-workspace-home-v2-th.html" aria-current="page"><span class="ico">⌂</span><span>หน้าแรก</span></a>
+      <a href="04-board-v2.html"><span class="ico">▦</span><span>บอร์ด</span><span class="count">3</span></a>
+      <a href="05-doc-v2.html"><span class="ico">¶</span><span>เอกสาร</span><span class="count">5</span></a>
+      <a href="11-package-v2.html"><span class="ico">⇪</span><span>ตรวจและส่ง</span><span class="badge alert">1</span></a>
+      <div class="ws-settings-group">
+        <div class="ws-nav-label">ตั้งค่า</div>
+        <a href="07-members-v2.html"><span class="ico">👤</span><span>สมาชิก</span></a>
+        <a href="07-settings-v2-signin.html"><span class="ico">🔒</span><span>วิธีเข้าสู่ระบบ</span></a>
+      </div>
+    </nav>
+    <div class="ws-user">
+      <span class="av" style="background:var(--av-1)">OW<span class="presence"></span></span>
+      <span class="meta"><strong>คุณ</strong><span>owner@example.com</span></span>
+      <button type="button" class="lang" aria-label="ภาษา">TH</button>
+    </div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="เปิดเมนู">☰</button>
+      <nav class="ws-crumb"><a href="03-workspace-home-v2.html">Design team</a><span class="sep">/</span><span class="here">หน้าแรก</span></nav>
+      <button type="button" class="ws-search"><span>ค้นหาบอร์ด เอกสาร คน…</span><kbd>⌘K</kbd></button>
+      <div class="ws-top-actions">
+        <div class="split-btn"><button type="button" class="main">＋ <span class="label">สร้าง</span></button><button type="button" class="caret">▾</button></div>
+        <button type="button" class="icon-btn" aria-label="การแจ้งเตือน"><span class="dot"></span>🔔</button>
+      </div>
+    </header>
+    <main id="main" class="ws-content">
+      <div class="home-greet">
+        <div>
+          <h1 style="font-family:var(--sn-font-thai)">สวัสดีตอนเย็น, Design team</h1>
+          <p class="sub"><span class="chip chip-owner">เจ้าของ</span> · แผนทีม · Asia/Bangkok · ส่งแพ็กเกจล่าสุดวันนี้ 14:02</p>
+        </div>
+        <div class="quick-actions">
+          <a class="btn btn-ghost" href="04-board-v2.html">บอร์ดใหม่</a>
+          <a class="btn btn-ghost" href="05-doc-v2.html">เอกสารใหม่</a>
+          <a class="btn btn-primary" href="11-package-v2.html">ตรวจและส่ง</a>
+          <a class="btn btn-soft" href="07-members-v2-invite.html">เชิญคน</a>
+        </div>
+      </div>
+      <section class="pkg-strip">
+        <div>
+          <p class="title">Launch package · v3</p>
+          <div class="row"><span class="chip chip-ok">ตรึงแล้ว</span><span class="chip chip-warn">รอผล</span></div>
+          <div class="facts"><span>hash a1b2c3</span><span>12 รายการ</span><span>ส่งให้ AI coder 14:02</span></div>
+        </div>
+        <div>
+          <p class="title">ท่องาน</p>
+          <div class="pipeline">
+            <span class="step done"><span class="n">1</span>ไอเดีย</span><span class="arrow">→</span>
+            <span class="step done"><span class="n">2</span>เอกสาร</span><span class="arrow">→</span>
+            <span class="step done"><span class="n">3</span>แพ็กเกจ</span><span class="arrow">→</span>
+            <span class="step done"><span class="n">4</span>ส่งแล้ว</span><span class="arrow">→</span>
+            <span class="step now"><span class="n">5</span>ผล</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<details class="design-notes no-capture">
+  <summary>Design notes (not captured)</summary>
+  <p>Thai copy uses IBM Plex Sans Thai; EN shell labels stay aligned. Switch back: <a href="03-workspace-home-v2.html">English Home</a>.</p>
+</details>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Launch PRD · Boardora</title>
+<link rel="stylesheet" href="editor-v2.css" />
+</head>
+<body>
+<div class="tool">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Back">‹</button>
+    <a class="crumb" href="03-workspace-home.html">Design team</a>
+    <span class="crumb">/</span>
+    <input class="name" value="Launch PRD" aria-label="Document title" />
+    <span class="save">Saved</span>
+    <span class="spacer"></span>
+    <div class="avatars"><span>YO</span><span>MA</span></div>
+    <button class="btn">Share</button>
+    <button class="btn btn-primary"><span class="wide-only">Review package</span><span class="narrow-only">Package</span></button>
+  </header>
+  <div class="stage">
+    <aside class="panel">
+      <h2>Outline</h2>
+      <nav class="outline" style="line-height:1.4">
+        <a href="#">Goal</a>
+        <a href="#" class="on">Acceptance criteria</a>
+        <a href="#">Non-goals</a>
+        <a href="#">Open questions</a>
+      </nav>
+      <h2 style="margin-top:20px">Requirements</h2>
+      <nav class="outline" style="line-height:1.4">
+        <a href="#">AC-01 Package is reproducible <span class="badge">on board</span></a>
+        <a href="#">AC-02 Link stays stable</a>
+        <a href="#" style="color:#D92D20">AC-03 deleted object · broken</a>
+      </nav>
+    </aside>
+    <main class="doc">
+      <div class="fmt" aria-label="Formatting">
+        <button><b>B</b></button><button class="it" title="Italic">I</button><button>H1</button><button>H2</button>
+        <button>•</button><button>1.</button><button>Link</button><button title="Insert requirement">Req</button>
+        <button>Comment</button>
+      </div>
+      <article class="paper">
+        <h1>Launch PRD</h1>
+        <div class="meta">Product · last edited 2 minutes ago · 3 requirements linked to Idea board</div>
+        <h2>Goal</h2>
+        <p>Give a product engineer a frozen, reviewable package so an AI coder works from the same board objects and acceptance criteria that the team just agreed on.</p>
+        <h2>Acceptance criteria</h2>
+        <div class="req">
+          <header>AC-01  Package is reproducible <span class="badge">on board · jump</span></header>
+          <p style="margin:0">Frozen revisions must hash the same when the package is rebuilt. Changing a board object bumps the revision and blocks send until the package is reviewed again.</p>
+        </div>
+        <div class="req">
+          <header>AC-02  Link stays stable</header>
+          <p style="margin:0">Object IDs survive reload, copy, and undo. Jump from this block lands on the same card, not a look-alike.</p>
+        </div>
+        <div class="req broken">
+          <header>AC-03  Target missing · broken link</header>
+          <p style="margin:0">The board object this used to point at was deleted. Restore it or pick a new target. The document stays usable.</p>
+        </div>
+        <p class="slash">Type / to insert a requirement, a board link, or a callout…</p>
+      </article>
+    </main>
+    <aside class="right">
+      <h2 style="margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--muted)">Comments</h2>
+      <div class="comment"><strong>Mali</strong> · 12m<br/>AC-01 is already on the Launch path frame. Ready to package?</div>
+    </aside>
+  </div>
+</div>
+</body></html>

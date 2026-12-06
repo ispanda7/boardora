@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Role menu · Members · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ws-app focus-demo">
+  <aside class="ws-sidebar" aria-label="Workspace">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher"><span class="mono">DT</span><span class="meta"><strong>Design team</strong><span>Owner</span></span><span class="chev">▾</span></button>
+    <nav class="ws-nav">
+      <a href="03-workspace-home-v2.html"><span class="ico">⌂</span><span>Home</span></a>
+      <a href="04-board-v2.html"><span class="ico">▦</span><span>Boards</span></a>
+      <a href="05-doc-v2.html"><span class="ico">¶</span><span>Docs</span></a>
+      <a href="11-package-v2.html"><span class="ico">⇪</span><span>Review &amp; send</span></a>
+      <div class="ws-settings-group">
+        <div class="ws-nav-label">Settings</div>
+        <a class="active" href="07-members-v2.html" aria-current="page"><span class="ico">👤</span><span>Members</span></a>
+      </div>
+    </nav>
+    <div class="ws-user"><span class="av">OW</span><span class="meta"><strong>You</strong><span>owner@example.com</span></span></div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <nav class="ws-crumb"><a href="07-members-v2.html">Members</a><span class="sep">/</span><span class="here">Role menu</span></nav>
+      <button type="button" class="ws-search"><span>Search…</span><kbd>⌘K</kbd></button>
+    </header>
+    <main id="main" class="ws-content wide">
+      <h1 style="margin:0 0 12px;font-size:22px">Members · role dropdown open</h1>
+      <div class="panel" style="overflow:visible;padding:8px 0 120px">
+        <table class="members-table">
+          <thead>
+            <tr><th>Person</th><th>Role</th><th>Last active</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="who">
+                  <span class="av" style="background:var(--av-2)">MA<span class="presence"></span></span>
+                  <div><strong>Mali S.</strong><span>mali@example.com</span></div>
+                </div>
+              </td>
+              <td>
+                <div class="role-menu-wrap">
+                  <button type="button" class="role-btn" aria-expanded="true" aria-controls="role-list" id="role-trigger">Editor ▾</button>
+                  <div class="role-menu" id="role-list" role="listbox" aria-labelledby="role-trigger" style="top:36px;left:0">
+                    <button type="button" role="option"><strong>Owner</strong><span>Full control including transfer and danger zone.</span></button>
+                    <button type="button" role="option"><strong>Admin</strong><span>Manage members and workspace settings.</span></button>
+                    <button type="button" role="option" aria-selected="true"><strong>Editor ✓</strong><span>Create and edit boards, docs, packages; can send.</span></button>
+                    <button type="button" role="option"><strong>Commenter</strong><span>Comment only; cannot edit content.</span></button>
+                    <button type="button" role="option"><strong>Viewer</strong><span>Read-only access.</span></button>
+                    <div class="div"></div>
+                    <button type="button" class="danger-item" role="option"><strong>Remove from workspace</strong><span>Revokes access immediately. Requires confirm.</span></button>
+                  </div>
+                </div>
+              </td>
+              <td>48m ago</td>
+              <td><span class="status-chip status-active"><span class="dot-s"></span>Active</span></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="who">
+                  <span class="av" style="background:var(--av-3)">SO</span>
+                  <div><strong>Somchai P.</strong><span>somchai@example.com</span></div>
+                </div>
+              </td>
+              <td><button type="button" class="role-btn">Viewer ▾</button></td>
+              <td>Yesterday</td>
+              <td><span class="status-chip status-active"><span class="dot-s"></span>Active</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="role-help" open>
+        <summary class="role-help-trigger">What can each role do?</summary>
+        <div class="matrix">
+          <table>
+            <thead>
+              <tr><th>Permission</th><th>Owner</th><th>Admin</th><th>Editor</th><th>Commenter</th><th>Viewer</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Edit boards &amp; docs</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+              <tr><td>Comment</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td></tr>
+              <tr><td>Review &amp; send package</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+              <tr><td>Invite / change roles</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+              <tr><td>Sign-in &amp; danger zone</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </main>
+  </div>
+</div>
+<details class="design-notes no-capture">
+  <summary>Design notes (not captured)</summary>
+  <p>Focus ring visible on trigger (<code>:focus-visible</code> / --sn-focus). Selected option uses aria-selected + background. Danger item is last, separated, confirms before remove. Role help expanded on this page only.</p>
+</details>
+</body>
+</html>
