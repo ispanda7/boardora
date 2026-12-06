@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Workspaces empty · Boardora</title>
+<link rel="stylesheet" href="workspace-v2.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ws-app no-workspace" id="app">
+  <div class="ws-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="ws-sidebar" aria-label="App">
+    <div class="ws-sidebar-inner">
+    <button type="button" class="ws-switcher" aria-label="Boardora">
+      <span class="mono" style="background:#0A0F1C;padding:0;overflow:hidden">
+        <img src="boardora-mark.svg" alt="" width="32" height="32" style="display:block;border-radius:8px" />
+      </span>
+      <span class="meta"><strong>Boardora</strong><span>All workspaces</span></span>
+    </button>
+    <nav class="ws-nav" aria-label="Primary">
+      <a class="active" href="02-workspaces-v2-empty.html" aria-current="page"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><span>Workspaces</span></a>
+    </nav>
+    <div class="ws-user">
+      <span class="av" style="background:var(--av-1)">OW<span class="presence"></span></span>
+      <span class="meta"><strong>You</strong><span>owner@example.com</span></span>
+      <button type="button" class="lang">EN</button>
+    </div>
+      </div>
+  </aside>
+  <div class="ws-main">
+    <header class="ws-topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation">☰</button>
+      <nav class="ws-crumb"><span class="here">Workspaces</span></nav>
+      <button type="button" class="ws-search"><span>Search…</span><kbd>⌘K</kbd></button>
+      <div class="ws-top-actions">
+        <button type="button" class="icon-btn" aria-label="Help">?</button>
+      </div>
+    </header>
+    <main id="main" class="ws-content">
+      <div class="empty-hero">
+        <img class="mark" src="boardora-mark.svg" alt="" />
+        <h1>Create your first workspace</h1>
+        <p>Boardora keeps boards, requirements, and versioned packages together so AI coder gets the right context.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="02-workspaces-v2.html#create">Create workspace</a>
+          <a class="btn btn-ghost" href="02-workspaces-v2.html#join">Join with invite code</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

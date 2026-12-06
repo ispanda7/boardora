@@ -1,0 +1,36 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
+@import "tailwindcss";
+@import "../styles/boardora.css";
+@import "../styles/workspace-v2.css";
+
+/* Tailwind theme reads the Boardora tokens (--sn-*); no parallel palette. */
+@theme inline {
+  --color-bg: var(--sn-bg);
+  --color-surface: var(--sn-surface);
+  --color-surface-2: var(--sn-surface-2);
+  --color-ink: var(--sn-text);
+  --color-muted: var(--sn-text-muted);
+  --color-line: var(--sn-border);
+  --color-line-strong: var(--sn-border-strong);
+  --color-primary: var(--sn-primary);
+  --color-on-primary: var(--sn-on-primary);
+  --color-primary-text: var(--sn-primary-text);
+  --color-accent: var(--sn-accent);
+  --color-on-accent: var(--sn-on-accent);
+  --color-focus: var(--sn-focus);
+  --color-danger: var(--sn-danger);
+  --color-success: var(--sn-success);
+  --font-sans: var(--sn-font-sans);
+  --font-mono: var(--sn-font-mono);
+  --radius-sm: var(--sn-radius-sm);
+  --radius-md: var(--sn-radius-md);
+  --radius-lg: var(--sn-radius-lg);
+  --shadow-card: var(--sn-shadow-1);
+  --shadow-pop: var(--sn-shadow-2);
+}
+
+html { background: var(--sn-bg); color: var(--sn-text); }
+body { font-family: var(--sn-font-sans); line-height: var(--sn-leading-latin); }
+html[lang="th"] body { font-family: var(--sn-font-thai); line-height: var(--sn-leading-thai); }
+:focus-visible { outline: 2px solid var(--sn-focus); outline-offset: 2px; }
+dialog::backdrop { background: rgb(5 7 13 / 0.6); }

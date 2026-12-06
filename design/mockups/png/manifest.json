@@ -1,0 +1,198 @@
+[
+  {
+    "file": "01-login-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/01-login.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\01-login-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\01-login-desktop.png"
+  },
+  {
+    "file": "01-login-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/01-login.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\01-login-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\01-login-mobile.png"
+  },
+  {
+    "file": "01b-login-error-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/01b-login-error.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\01b-login-error-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\01b-login-error-desktop.png"
+  },
+  {
+    "file": "01b-login-error-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/01b-login-error.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\01b-login-error-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\01b-login-error-mobile.png"
+  },
+  {
+    "file": "02-workspaces-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/02-workspaces.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\02-workspaces-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\02-workspaces-desktop.png"
+  },
+  {
+    "file": "02-workspaces-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/02-workspaces.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\02-workspaces-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\02-workspaces-mobile.png"
+  },
+  {
+    "file": "03-workspace-home-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/03-workspace-home.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\03-workspace-home-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\03-workspace-home-desktop.png"
+  },
+  {
+    "file": "03-workspace-home-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/03-workspace-home.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\03-workspace-home-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\03-workspace-home-mobile.png"
+  },
+  {
+    "file": "04-board-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\04-board-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\04-board-desktop.png"
+  },
+  {
+    "file": "04-board-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\04-board-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\04-board-mobile.png"
+  },
+  {
+    "file": "05-doc-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/05-doc.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\05-doc-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\05-doc-desktop.png"
+  },
+  {
+    "file": "05-doc-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/05-doc.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\05-doc-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\05-doc-mobile.png"
+  },
+  {
+    "file": "06-share-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/06-share.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\06-share-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\06-share-desktop.png"
+  },
+  {
+    "file": "06-share-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/06-share.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\06-share-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\06-share-mobile.png"
+  },
+  {
+    "file": "07-settings-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/07-settings.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\07-settings-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\07-settings-desktop.png"
+  },
+  {
+    "file": "07-settings-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/07-settings.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\07-settings-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\07-settings-mobile.png"
+  },
+  {
+    "file": "08-empty-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/08-empty.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\08-empty-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\08-empty-desktop.png"
+  },
+  {
+    "file": "08-empty-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/08-empty.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\08-empty-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\08-empty-mobile.png"
+  },
+  {
+    "file": "09-loading-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/09-loading.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\09-loading-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\09-loading-desktop.png"
+  },
+  {
+    "file": "09-loading-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/09-loading.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\09-loading-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\09-loading-mobile.png"
+  },
+  {
+    "file": "10-error-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/10-error.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\10-error-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\10-error-desktop.png"
+  },
+  {
+    "file": "10-error-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/10-error.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\10-error-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\10-error-mobile.png"
+  },
+  {
+    "file": "11-package-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/11-package.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\11-package-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\11-package-desktop.png"
+  },
+  {
+    "file": "11-package-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/11-package.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\11-package-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\11-package-mobile.png"
+  },
+  {
+    "file": "12-result-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/12-result.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\12-result-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\12-result-desktop.png"
+  },
+  {
+    "file": "12-result-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/12-result.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\12-result-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\12-result-mobile.png"
+  },
+  {
+    "file": "13-join-desktop.png",
+    "url": "http://127.0.0.1:8766/design/mockups/13-join.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\13-join-desktop.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\13-join-desktop.png"
+  },
+  {
+    "file": "13-join-mobile.png",
+    "url": "http://127.0.0.1:8766/design/mockups/13-join.html",
+    "status": 200,
+    "repoPath": "D:\\dev\\20-products\\boardora\\design\\mockups\\png\\13-join-mobile.png",
+    "shotPath": "C:\\Users\\sgweerasak\\grokbot-shots\\boardora\\design\\13-join-mobile.png"
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "file": "02-workspaces-v2-desktop.png",
+    "bytes": 82749
+  },
+  {
+    "file": "02-workspaces-v2-empty-desktop.png",
+    "bytes": 37641
+  },
+  {
+    "file": "02-workspaces-v2-empty-mobile.png",
+    "bytes": 31818
+  },
+  {
+    "file": "02-workspaces-v2-mobile.png",
+    "bytes": 82304
+  },
+  {
+    "file": "03-workspace-home-v2-desktop.png",
+    "bytes": 202390
+  },
+  {
+    "file": "03-workspace-home-v2-empty-desktop.png",
+    "bytes": 142005
+  },
+  {
+    "file": "03-workspace-home-v2-empty-mobile.png",
+    "bytes": 113127
+  },
+  {
+    "file": "03-workspace-home-v2-loading-desktop.png",
+    "bytes": 119849
+  },
+  {
+    "file": "03-workspace-home-v2-loading-mobile.png",
+    "bytes": 43515
+  },
+  {
+    "file": "03-workspace-home-v2-mobile-drawer.png",
+    "bytes": 45290
+  },
+  {
+    "file": "03-workspace-home-v2-mobile.png",
+    "bytes": 163838
+  },
+  {
+    "file": "03-workspace-home-v2-rail.png",
+    "bytes": 160780
+  },
+  {
+    "file": "03-workspace-home-v2-tablet.png",
+    "bytes": 193984
+  },
+  {
+    "file": "03-workspace-home-v2-th-desktop.png",
+    "bytes": 74714
+  },
+  {
+    "file": "03-workspace-home-v2-th-mobile.png",
+    "bytes": 46813
+  },
+  {
+    "file": "07-members-v2-desktop.png",
+    "bytes": 136284
+  },
+  {
+    "file": "07-members-v2-invite-desktop.png",
+    "bytes": 124250
+  },
+  {
+    "file": "07-members-v2-invite-mobile.png",
+    "bytes": 70081
+  },
+  {
+    "file": "07-members-v2-mobile.png",
+    "bytes": 132335
+  },
+  {
+    "file": "07-members-v2-role-menu-desktop.png",
+    "bytes": 93113
+  },
+  {
+    "file": "07-members-v2-role-menu-mobile.png",
+    "bytes": 64145
+  },
+  {
+    "file": "07-members-v2-tablet.png",
+    "bytes": 115696
+  },
+  {
+    "file": "07-settings-v2-signin-desktop.png",
+    "bytes": 118394
+  },
+  {
+    "file": "07-settings-v2-signin-mobile.png",
+    "bytes": 77760
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "file": "04-board-v2-desktop-1440.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2.html",
+    "status": 200,
+    "bytes": 113714
+  },
+  {
+    "file": "04-board-v2-tablet-1024.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2.html",
+    "status": 200,
+    "bytes": 73664
+  },
+  {
+    "file": "04-board-v2-mobile-390.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2.html",
+    "status": 200,
+    "bytes": 44618
+  },
+  {
+    "file": "04-board-v2-empty-desktop-1440.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2-empty.html",
+    "status": 200,
+    "bytes": 81080
+  },
+  {
+    "file": "04-board-v2-empty-tablet-1024.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2-empty.html",
+    "status": 200,
+    "bytes": 61212
+  },
+  {
+    "file": "04-board-v2-empty-mobile-390.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2-empty.html",
+    "status": 200,
+    "bytes": 45336
+  },
+  {
+    "file": "04-board-v2-menu-desktop-1440.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2-menu.html",
+    "status": 200,
+    "bytes": 126439
+  },
+  {
+    "file": "04-board-v2-menu-tablet-1024.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2-menu.html",
+    "status": 200,
+    "bytes": 85921
+  },
+  {
+    "file": "04-board-v2-menu-mobile-390.png",
+    "url": "http://127.0.0.1:8766/design/mockups/04-board-v2-menu.html",
+    "status": 200,
+    "bytes": 54692
+  },
+  {
+    "file": "05-doc-v2-desktop-1440.png",
+    "url": "http://127.0.0.1:8766/design/mockups/05-doc-v2.html",
+    "status": 200,
+    "bytes": 126172
+  },
+  {
+    "file": "05-doc-v2-tablet-1024.png",
+    "url": "http://127.0.0.1:8766/design/mockups/05-doc-v2.html",
+    "status": 200,
+    "bytes": 101529
+  },
+  {
+    "file": "05-doc-v2-mobile-390.png",
+    "url": "http://127.0.0.1:8766/design/mockups/05-doc-v2.html",
+    "status": 200,
+    "bytes": 72223
+  },
+  {
+    "file": "11-package-v2-desktop-1440.png",
+    "url": "http://127.0.0.1:8766/design/mockups/11-package-v2.html",
+    "status": 200,
+    "bytes": 78428
+  },
+  {
+    "file": "11-package-v2-tablet-1024.png",
+    "url": "http://127.0.0.1:8766/design/mockups/11-package-v2.html",
+    "status": 200,
+    "bytes": 76950
+  },
+  {
+    "file": "11-package-v2-mobile-390.png",
+    "url": "http://127.0.0.1:8766/design/mockups/11-package-v2.html",
+    "status": 200,
+    "bytes": 50281
+  }
+]

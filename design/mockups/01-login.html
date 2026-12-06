@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · Boardora</title>
+  <link rel="stylesheet" href="tokens.css" />
+  
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="login">
+  <aside class="login-brand desktop-only">
+    <svg class="dots" viewBox="0 0 800 800" aria-hidden="true">
+  <g fill="none" stroke="#7EB8FF" stroke-width="1.2" opacity="0.45">
+    <path d="M80 200 C 200 80, 320 320, 480 200 S 720 80, 760 240" />
+    <path d="M40 420 C 180 500, 300 280, 520 460 S 760 520, 800 400" />
+  </g>
+  <g fill="#008CFF">
+    <circle cx="180" cy="160" r="5" /><circle cx="420" cy="240" r="6" />
+    <circle cx="620" cy="140" r="5" /><circle cx="260" cy="460" r="5" />
+    <circle cx="540" cy="480" r="6" />
+  </g>
+  <rect x="560" y="300" width="90" height="58" rx="8" fill="#FFD23F" opacity="0.9"/>
+</svg>
+    <div>
+      <a class="brand" href="02-workspaces.html" style="color:#fff"><img src="boardora-mark.svg" alt="" />Boardora</a>
+      <h1>From idea board to build-ready work.</h1>
+      <p class="lead">Connect what you sketched to the requirement that matters, then send a versioned package to your AI coder.</p>
+    </div>
+    <p class="muted" style="color:#9AA6B8">Boardora by Rocket Platform</p>
+  </aside>
+  <aside class="login-brand compact mobile-only">
+    <img src="boardora-mark.svg" alt="" width="36" height="36" />
+    <div>
+      <h1>Boardora</h1>
+      <p class="lead">From idea board to build-ready work.</p>
+    </div>
+  </aside>
+  <div class="login-form-col">
+    <form class="panel" id="main" action="#" method="post" onsubmit="return false">
+      <div style="display:flex;justify-content:flex-end"><button type="button" class="lang" aria-label="Switch language">ภาษาไทย</button></div>
+      <h2>Sign in to Design team</h2>
+      <p class="muted">Use your work email or a method your workspace has enabled.</p>
+      <label class="block">Email
+        <input class="field" type="email" autocomplete="username" value="owner@example.com" />
+      </label>
+      <label class="block">Password
+        <input class="field" type="password" autocomplete="current-password" value="••••••••" />
+        <span class="help"><button type="button" class="btn" style="min-height:auto;padding:0;background:none;color:var(--sn-primary-text);font-weight:600">Show password</button></span>
+      </label>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <label style="font-weight:500"><input type="checkbox" checked /> Remember me</label>
+        <a href="#" style="color:var(--sn-primary-text)">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:20px" type="submit">Sign in</button>
+      <p class="muted" style="text-align:center;margin:16px 0 8px">Or continue with</p>
+      <button class="btn btn-ghost btn-block" type="button">Continue with Google</button>
+    </form>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — error · Boardora</title>
+  <link rel="stylesheet" href="tokens.css" />
+  
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="login">
+  <aside class="login-brand desktop-only">
+    <svg class="dots" viewBox="0 0 800 800" aria-hidden="true">
+  <g fill="none" stroke="#7EB8FF" stroke-width="1.2" opacity="0.45">
+    <path d="M80 200 C 200 80, 320 320, 480 200 S 720 80, 760 240" />
+    <path d="M40 420 C 180 500, 300 280, 520 460 S 760 520, 800 400" />
+  </g>
+  <g fill="#008CFF">
+    <circle cx="180" cy="160" r="5" /><circle cx="420" cy="240" r="6" />
+    <circle cx="620" cy="140" r="5" /><circle cx="260" cy="460" r="5" />
+    <circle cx="540" cy="480" r="6" />
+  </g>
+  <rect x="560" y="300" width="90" height="58" rx="8" fill="#FFD23F" opacity="0.9"/>
+</svg>
+    <div>
+      <a class="brand" href="02-workspaces.html" style="color:#fff"><img src="boardora-mark.svg" alt="" />Boardora</a>
+      <h1>From idea board to build-ready work.</h1>
+      <p class="lead">Connect what you sketched to the requirement that matters, then send a versioned package to your AI coder.</p>
+    </div>
+    <p style="color:#9AA6B8">Boardora by Rocket Platform</p>
+  </aside>
+  <aside class="login-brand compact mobile-only">
+    <img src="boardora-mark.svg" alt="" width="36" height="36" />
+    <div><h1>Boardora</h1><p class="lead">From idea board to build-ready work.</p></div>
+  </aside>
+  <div class="login-form-col">
+    <form class="panel" id="main" action="#" onsubmit="return false">
+      <h2>Sign in to Design team</h2>
+      <div class="banner-error" role="alert">Incorrect email or password. Try again.</div>
+      <label class="block">Email
+        <input class="field" type="email" value="owner@example.com" aria-invalid="true" />
+      </label>
+      <label class="block">Password
+        <input class="field" type="password" value="••••" aria-invalid="true" />
+        <p class="err">Password is required.</p>
+      </label>
+      <button class="btn btn-primary btn-block" style="margin-top:20px" type="submit">Sign in</button>
+    </form>
+  </div>
+</div>
+
+</body>
+</html>
