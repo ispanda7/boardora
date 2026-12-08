@@ -2,15 +2,11 @@
 /**
  * Members v2 (design/mockups/07-members-v2*.html).
  *
- * Role mapping, mockup -> app roles:
- *   Admin     -> owner   (shown as "Owner"; the mockup's separate Owner and Admin tiers collapse into
- *                         the one `owner` role, which manages members and sign-in)
- *   Editor    -> editor
- *   Viewer    -> viewer
- *   Commenter -> not mapped. The app has no commenter role, so it is not shown or invented.
- *   Sender, Agent -> kept as Sender and Agent (app roles that the mockup does not draw).
- * Owner is display-only: the menu and the invite form offer editor, viewer, sender and agent, and
- * owner rows are locked so a workspace never loses its last owner.
+ * Role mapping, mockup -> app roles (one to one now): Owner, Admin, Editor, Commenter, Viewer, plus the
+ * app's own Sender and Agent (the mockup does not draw those two).
+ * Owner and Admin both manage members (CAPS.manage_members). Owner rows are locked for role changes and
+ * for removal here; ownership moves only through "Transfer ownership" (owner only, in the ⋯ menu), which
+ * makes the caller an Admin so a workspace never loses its last owner.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT, type Key } from "@/lib/i18n";
@@ -18,7 +14,7 @@ import { workspaceApi, type Member } from "@/lib/api";
 import { ApiError } from "@/lib/client-fetch";
 import { avatarColor, avatarInitials } from "@/lib/avatar-color";
 import { CAPS, can, lostCapabilities, roleChangeBlock, type Capability } from "@/lib/permissions";
-import { inviteStatus, type InviteRole, type MemberRole } from "@/lib/workspace";
+import { inviteStatus, ROLE_ORDER, type InviteRole, type MemberRole } from "@/lib/workspace";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorState } from "@/components/StatusUI";
 import { IconSearch } from "@/components/shell/icons";
@@ -26,14 +22,17 @@ import { SettingsLayout } from "@/components/settings/SettingsLayout";
 import { useWorkspace } from "@/components/settings/useWorkspace";
 import { FilterDropdown } from "./FilterDropdown";
 import { InviteDrawer } from "./InviteDrawer";
+import { MemberOverflowMenu, type OverflowAction } from "./MemberOverflowMenu";
 import { RoleDropdown } from "./RoleDropdown";
 
-const ROLE_ORDER: MemberRole[] = ["owner", "editor", "sender", "viewer", "agent"];
 const CAP_ROWS: { cap: Capability; label: Key }[] = [
   { cap: "view", label: "memCapView" },
   { cap: "edit", label: "memCapEdit" },
+  { cap: "comment", label: "memCapComment" },
   { cap: "send", label: "memCapSend" },
   { cap: "manage_members", label: "memCapManage" },
+  { cap: "manage_settings", label: "memCapSettings" },
+  { cap: "transfer_ownership", label: "memCapTransfer" },
 ];
 
 type RoleFilter = "all" | MemberRole;
@@ -101,8 +100,10 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
 
   const myRole = ws?.my_role;
   const manage = myRole ? can(myRole, "manage_members") : false;
+  const canTransfer = myRole ? can(myRole, "transfer_ownership") : false;
   const meKey = meEmail ? keyOf(meEmail) : "";
   const roleName = (r: MemberRole) => t(`role_${r}` as const);
+  const roleDropdownRefs = useRef<Map<string, HTMLElement | null>>(new Map());
   const fmtDate = (iso: string) =>
     new Intl.DateTimeFormat(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium" }).format(new Date(iso));
 
@@ -224,6 +225,60 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
     });
   }
 
+  function requestTransfer(email: string) {
+    if (!canTransfer || keyOf(email) === meKey) return;
+    setConfirm({
+      title: t("memTransferTitle", { email }),
+      body: t("memTransferBody", { email }),
+      label: t("memTransferConfirm"),
+      run: () => void doTransfer(email),
+    });
+  }
+
+  async function doTransfer(email: string) {
+    try {
+      await workspaceApi.transferOwnership(workspaceId, email);
+      show("ok", t("memTransferred", { email }));
+      void reload();
+    } catch {
+      show("err", t("memTransferFailed"));
+    }
+  }
+
+  async function copyEmail(email: string) {
+    try {
+      await navigator.clipboard.writeText(email);
+      show("ok", t("memCopied"));
+    } catch {
+      show("err", t("memLinkCopyFailed"));
+    }
+  }
+
+  function onOverflow(email: string, action: OverflowAction, opts?: { pending?: boolean }) {
+    switch (action) {
+      case "change_role": {
+        const wrap = roleDropdownRefs.current.get(keyOf(email));
+        wrap?.querySelector<HTMLButtonElement>("button.role-btn")?.click();
+        break;
+      }
+      case "resend":
+        void inviteAction(email, "resend");
+        break;
+      case "copy_email":
+        void copyEmail(email);
+        break;
+      case "transfer":
+        requestTransfer(email);
+        break;
+      case "remove":
+        if (opts?.pending) void inviteAction(email, "revoke");
+        else requestRemove([email]);
+        break;
+      default:
+        break;
+    }
+  }
+
   async function inviteAction(email: string, kind: "resend" | "revoke") {
     const k = keyOf(email);
     setBusy((s) => new Set(s).add(k));
@@ -336,12 +391,13 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
                   <th scope="col">{t("colRole")}</th>
                   <th scope="col">{t("colJoined")}</th>
                   <th scope="col">{t("colStatus")}</th>
+                  <th scope="col"><span className="sr-only">{t("actions")}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {joined.length === 0 && (
                   <tr>
-                    <td colSpan={manage ? 5 : 4} data-label="">
+                    <td colSpan={manage ? 6 : 5} data-label="">
                       <span className="muted">{t("memNoMatches")}</span>{" "}
                       {filtersOn && (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
@@ -379,22 +435,28 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
                         </div>
                       </td>
                       <td data-label={t("colRole")}>
-                        {!manage ? (
-                          <RoleDropdown readOnly value={m.role} onSelect={() => {}} />
-                        ) : locked ? (
-                          <RoleDropdown
-                            value={m.role}
-                            lockedReason={self ? t("memOwnerLockedSelf") : t("memOwnerLocked")}
-                            onSelect={() => {}}
-                          />
-                        ) : (
-                          <RoleDropdown
-                            value={m.role}
-                            email={m.email}
-                            onSelect={(role) => requestRole([m.email], role)}
-                            onRemove={() => requestRemove([m.email])}
-                          />
-                        )}
+                        <span
+                          ref={(el) => {
+                            roleDropdownRefs.current.set(r.key, el);
+                          }}
+                        >
+                          {!manage ? (
+                            <RoleDropdown readOnly value={m.role} onSelect={() => {}} />
+                          ) : locked ? (
+                            <RoleDropdown
+                              value={m.role}
+                              lockedReason={self ? t("memOwnerLockedSelf") : t("memOwnerLocked")}
+                              onSelect={() => {}}
+                            />
+                          ) : (
+                            <RoleDropdown
+                              value={m.role}
+                              email={m.email}
+                              onSelect={(role) => requestRole([m.email], role)}
+                              onRemove={() => requestRemove([m.email])}
+                            />
+                          )}
+                        </span>
                       </td>
                       <td data-label={t("colJoined")}>{m.joined_at ? fmtDate(m.joined_at) : t("notJoined")}</td>
                       <td data-label={t("colStatus")}>
@@ -402,6 +464,17 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
                           <span className="dot-s" aria-hidden="true" />
                           {t("memStatusActive")}
                         </span>
+                      </td>
+                      <td data-label="" className="row-actions">
+                        {myRole && (
+                          <MemberOverflowMenu
+                            email={m.email}
+                            myRole={myRole}
+                            targetRole={m.role}
+                            disabled={locked && m.role === "owner"}
+                            onAction={(a) => onOverflow(m.email, a)}
+                          />
+                        )}
                       </td>
                     </tr>
                   );
@@ -460,7 +533,7 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
                             {expired ? t("status_expired") : days === 1 ? t("memInvitedDay") : t("memInvitedDays", { n: days })}
                           </span>
                         </td>
-                        {manage && (
+                        {manage && myRole && (
                           <td data-label={t("actions")}>
                             <div className="invite-actions">
                               <button
@@ -481,6 +554,13 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
                               >
                                 {t("memRevoke")}
                               </button>
+                              <MemberOverflowMenu
+                                email={r.m.email}
+                                myRole={myRole}
+                                targetRole={r.m.role}
+                                pending
+                                onAction={(a) => onOverflow(r.m.email, a, { pending: true })}
+                              />
                             </div>
                           </td>
                         )}

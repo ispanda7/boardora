@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n";
 import { boardApi, type Board } from "@/lib/boards";
@@ -18,6 +18,8 @@ function BoardListBody({ workspaceId }: { workspaceId: string }) {
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [bad, setBad] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importErr, setImportErr] = useState(false);
   useEffect(() => {
     boardApi.list(workspaceId).then(setBoards).catch(() => setBoards([]));
   }, [workspaceId]);
@@ -47,6 +49,26 @@ function BoardListBody({ workspaceId }: { workspaceId: string }) {
     const b = await boardApi.create(workspaceId, { name: n, description: desc });
     router.push(`/workspaces/${workspaceId}/boards/${b.id}`);
   }
+  /** .excalidraw or .json (Boardora export): parsed here, validated and given fresh object ids by the server. */
+  async function onImport(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    setImportErr(false);
+    try {
+      const parsed = JSON.parse(await file.text()) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("shape");
+      const fileName = file.name.replace(/\.(excalidraw|json)$/i, "").trim();
+      const body = typeof parsed.name === "string" || !fileName ? parsed : { ...parsed, name: fileName };
+      const b = await boardApi.importBoard(workspaceId, body as never);
+      router.push(`/workspaces/${workspaceId}/boards/${b.id}`);
+    } catch {
+      setImportErr(true);
+      setImporting(false);
+    }
+  }
+
   return (
     <>
       <div className="ws-page-head">
@@ -73,6 +95,7 @@ function BoardListBody({ workspaceId }: { workspaceId: string }) {
           )}
         </section>
         {canCreate(role) && (
+          <div className="create-col">
           <form onSubmit={create} noValidate className="panel" aria-labelledby={`${id}-f`}>
             <h2 id={`${id}-f`}>{t("newBoard")}</h2>
             <label htmlFor={`${id}-n`} className="lbl">
@@ -101,6 +124,26 @@ function BoardListBody({ workspaceId }: { workspaceId: string }) {
               {t("createBoard")}
             </button>
           </form>
+          <section className="panel import-panel" aria-labelledby={`${id}-i`}>
+            <h2 id={`${id}-i`}>{t("importBoard")}</h2>
+            <p>{t("importBoardHelp")}</p>
+            <label htmlFor={`${id}-file`} className="sr-only">
+              {t("importBoard")}
+            </label>
+            <input
+              id={`${id}-file`}
+              type="file"
+              accept=".excalidraw,.json,application/json"
+              className="field"
+              disabled={importing}
+              aria-describedby={`${id}-ie`}
+              onChange={(e) => void onImport(e)}
+            />
+            <p id={`${id}-ie`} role={importErr ? "alert" : "status"} className={importErr ? "field-err" : "help"} style={{ minHeight: 18, margin: "6px 0 0" }}>
+              {importErr ? t("importFailed") : importing ? t("importBusy") : ""}
+            </p>
+          </section>
+          </div>
         )}
       </div>
     </>

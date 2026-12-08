@@ -53,7 +53,39 @@ CREATE TABLE IF NOT EXISTS sessions (
   id            uuid PRIMARY KEY,
   user_id       uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   created_at    timestamptz NOT NULL DEFAULT now(),
-  expires_at    timestamptz NOT NULL
+  expires_at    timestamptz NOT NULL,
+  auth_via      text NOT NULL DEFAULT 'password' CHECK (auth_via IN ('password','oidc')),
+  user_agent    text,
+  ip            text,
+  id_token      text,
+  last_seen_at  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS auth_via text NOT NULL DEFAULT 'password';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS user_agent text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ip text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id_token text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz NOT NULL DEFAULT now();
+
+CREATE TABLE IF NOT EXISTS user_identities (
+  user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  provider   text NOT NULL,
+  subject    text NOT NULL,
+  email      text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider, subject)
+);
+CREATE INDEX IF NOT EXISTS user_identities_user ON user_identities (user_id);
+
+CREATE TABLE IF NOT EXISTS app_secrets (
+  id         text PRIMARY KEY,
+  value      text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS collab_docs (
+  name       text PRIMARY KEY,
+  state      bytea NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -67,7 +99,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workspaces_owner_name ON workspaces (created_b
 CREATE TABLE IF NOT EXISTS memberships (
   workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
   user_id      uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  role         text NOT NULL CHECK (role IN ('owner','editor','viewer','sender','agent')),
+  role         text NOT NULL CHECK (role IN ('owner','admin','editor','commenter','viewer','sender','agent')),
   joined_at    timestamptz,
   PRIMARY KEY (workspace_id, user_id)
 );
@@ -76,27 +108,71 @@ CREATE TABLE IF NOT EXISTS invites (
   token_hash   bytea PRIMARY KEY,
   workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
   email        text NOT NULL,
-  role         text NOT NULL CHECK (role IN ('editor','viewer','sender','agent')),
+  role         text NOT NULL CHECK (role IN ('admin','editor','commenter','viewer','sender','agent')),
   invited_by   uuid NOT NULL REFERENCES users (id),
   expires_at   timestamptz NOT NULL,
-  accepted_at  timestamptz
+  accepted_at  timestamptz,
+  message      text
 );
 CREATE UNIQUE INDEX IF NOT EXISTS invites_ws_email_lower ON invites (workspace_id, lower(email)) WHERE accepted_at IS NULL;
+ALTER TABLE invites ADD COLUMN IF NOT EXISTS message text;
+
+CREATE TABLE IF NOT EXISTS invite_links (
+  id           uuid PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
+  token_hash   bytea NOT NULL UNIQUE,
+  role         text NOT NULL CHECK (role IN ('viewer','commenter','editor')),
+  created_by   uuid NOT NULL REFERENCES users (id),
+  expires_at   timestamptz NOT NULL,
+  max_uses     integer,
+  use_count    integer NOT NULL DEFAULT 0,
+  revoked_at   timestamptz,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS invite_links_ws ON invite_links (workspace_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id           uuid PRIMARY KEY,
+  user_id      uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  workspace_id uuid REFERENCES workspaces (id) ON DELETE CASCADE,
+  kind         text NOT NULL,
+  payload      jsonb NOT NULL DEFAULT '{}',
+  read_at      timestamptz,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_user_unread ON notifications (user_id) WHERE read_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS user_prefs (
+  user_id            uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  email_invites      boolean NOT NULL DEFAULT true,
+  email_mentions     boolean NOT NULL DEFAULT true,
+  locale             text NOT NULL DEFAULT 'en',
+  updated_at         timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS auth_methods (
   workspace_id     uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
-  method           text NOT NULL CHECK (method IN ('google','github','microsoft','ldap','saml','email')),
+  method           text NOT NULL CHECK (method IN ('google','github','microsoft','ldap','saml','email','oidc')),
   client_id        text,
   secret_encrypted bytea,
   tested           boolean NOT NULL DEFAULT false,
   enabled          boolean NOT NULL DEFAULT false,
   PRIMARY KEY (workspace_id, method)
 );
+DO $$ BEGIN
+  ALTER TABLE auth_methods DROP CONSTRAINT IF EXISTS auth_methods_method_check;
+  ALTER TABLE auth_methods ADD CONSTRAINT auth_methods_method_check
+    CHECK (method IN ('google','github','microsoft','ldap','saml','email','oidc'));
+EXCEPTION WHEN others THEN NULL;
+END $$;
 
 CREATE TABLE IF NOT EXISTS workspace_auth (
   workspace_id uuid PRIMARY KEY REFERENCES workspaces (id) ON DELETE CASCADE,
-  sso_required boolean NOT NULL DEFAULT false
+  sso_required boolean NOT NULL DEFAULT false,
+  sso_signup   boolean NOT NULL DEFAULT false
 );
+ALTER TABLE workspace_auth ADD COLUMN IF NOT EXISTS sso_signup boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS boards (
   id           uuid PRIMARY KEY,
@@ -212,7 +288,54 @@ CREATE TABLE IF NOT EXISTS stars (
   PRIMARY KEY (user_id, workspace_id, object_type, object_id)
 );
 CREATE INDEX IF NOT EXISTS stars_ws_user ON stars (workspace_id, user_id);
-`;
+
+-- Widen role CHECKs for existing DBs (CREATE TABLE IF NOT EXISTS will not alter them).
+DO $$ BEGIN
+  ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
+  ALTER TABLE memberships ADD CONSTRAINT memberships_role_check
+    CHECK (role IN ('owner','admin','editor','commenter','viewer','sender','agent'));
+EXCEPTION WHEN others THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE invites DROP CONSTRAINT IF EXISTS invites_role_check;
+  ALTER TABLE invites ADD CONSTRAINT invites_role_check
+    CHECK (role IN ('admin','editor','commenter','viewer','sender','agent'));
+EXCEPTION WHEN others THEN NULL;
+END $$;
+
+-- M4: password reset (single-use, hashed tokens).
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user ON password_reset_tokens(user_id);
+
+-- M4: personal access tokens (Bearer). Only the sha256 hex hash and a display prefix are stored.
+CREATE TABLE IF NOT EXISTS personal_access_tokens (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+  token_hash text NOT NULL UNIQUE,
+  prefix text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz,
+  revoked_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS pats_user ON personal_access_tokens(user_id);
+
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'light';
+
+-- M4: revisions. board_versions / doc_versions ARE the revision store; there is deliberately no
+-- separate "revisions" table. Restore writes a NEW version row through the normal save path.
+
+-- M4: search. search_text is maintained on save (boards.ts / docs.ts / collab server), not by triggers.
+ALTER TABLE boards ADD COLUMN IF NOT EXISTS search_text text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS search_text text;
+`
 
 async function applySeedPatches(pool: Pool): Promise<void> {
   const { ideaBoardScene } = await import("./idea-board-scene");
@@ -409,6 +532,140 @@ async function applySeedPatches(pool: Pool): Promise<void> {
       );
     }
     await pool.query("INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT DO NOTHING", ["idea-board-v2f"]);
+  }
+
+  // M4 full-text search. search_text is refreshed on every save; this patch backfills existing rows
+  // and creates indexes. pg_trgm is optional (needs privileges), so every step is best-effort/idempotent.
+  const { rows: ftsPatch } = await pool.query<{ id: string }>("SELECT id FROM schema_migrations WHERE id = $1", [
+    "fts-v1",
+  ]);
+  if (!ftsPatch.length) {
+    const { boardSearchText, docSearchText } = await import("./search-text");
+    let trgm = false;
+    try {
+      await pool.query("CREATE EXTENSION IF NOT EXISTS pg_trgm");
+      trgm = true;
+    } catch {
+      /* extension unavailable: fall back to tsvector + ILIKE */
+    }
+    await pool.query("ALTER TABLE boards ADD COLUMN IF NOT EXISTS search_text text");
+    await pool.query("ALTER TABLE docs ADD COLUMN IF NOT EXISTS search_text text");
+
+    const { rows: boardRows } = await pool.query<{ id: string; name: string; scene: unknown }>(
+      "SELECT id, name, scene FROM boards WHERE search_text IS NULL",
+    );
+    for (const b of boardRows) {
+      await pool.query("UPDATE boards SET search_text = $1 WHERE id = $2", [
+        boardSearchText(b.name, b.scene as never),
+        b.id,
+      ]);
+    }
+    const { rows: docRows } = await pool.query<{ id: string; title: string; content: unknown }>(
+      "SELECT id, title, content FROM docs WHERE search_text IS NULL",
+    );
+    for (const d of docRows) {
+      await pool.query("UPDATE docs SET search_text = $1 WHERE id = $2", [
+        docSearchText(d.title, d.content as never),
+        d.id,
+      ]);
+    }
+
+    await pool.query(
+      "CREATE INDEX IF NOT EXISTS boards_search_fts ON boards USING gin (to_tsvector('simple', coalesce(search_text,'')))",
+    );
+    await pool.query(
+      "CREATE INDEX IF NOT EXISTS docs_search_fts ON docs USING gin (to_tsvector('simple', coalesce(search_text,'')))",
+    );
+    if (trgm) {
+      try {
+        await pool.query("CREATE INDEX IF NOT EXISTS boards_search_trgm ON boards USING gin (search_text gin_trgm_ops)");
+        await pool.query("CREATE INDEX IF NOT EXISTS docs_search_trgm ON docs USING gin (search_text gin_trgm_ops)");
+      } catch {
+        /* ignore */
+      }
+    }
+    await pool.query("INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT DO NOTHING", ["fts-v1"]);
+  }
+
+  // M6: purge e2e artefacts only (e2e-/collab-doc- markers). Never wipe seeded demo rows
+  // except restoring Launch PRD when e2e text leaked into content/search_text.
+  const { rows: purgeE2e3 } = await pool.query<{ id: string }>(
+    "SELECT id FROM schema_migrations WHERE id = $1",
+    ["purge-e2e-artefacts-v1"],
+  );
+  if (!purgeE2e3.length) {
+    const { DEMO } = await import("./seed-ids");
+    const { uuid } = await import("./ids");
+    await pool.query(`DELETE FROM invites WHERE email ILIKE 'e2e-%'`);
+    await pool.query(`DELETE FROM doc_comments WHERE body LIKE 'e2e comment %' OR body ILIKE '%collab-doc-%'`);
+    // Packages are not part of seed — clear demo Design-team leftovers from e2e/manual runs.
+    await pool.query(
+      `DELETE FROM runs WHERE package_id IN (SELECT id FROM context_packages WHERE workspace_id = $1)`,
+      [DEMO.wsDesign],
+    );
+    await pool.query(`DELETE FROM context_packages WHERE workspace_id = $1`, [DEMO.wsDesign]);
+    // Drop SSO test-user memberships that e2e linked as Viewer (not in seed).
+    const ssoEmails = [
+      process.env.KEYCLOAK_TEST_EMAIL,
+      process.env.KEYCLOAK_TEST_USER,
+      "sso.owner@example.com",
+    ]
+      .filter((e): e is string => !!e && e.includes("@"))
+      .map((e) => e.toLowerCase());
+    if (ssoEmails.length) {
+      await pool.query(
+        `DELETE FROM memberships m
+         USING users u
+         WHERE m.user_id = u.id
+           AND m.workspace_id = $1
+           AND m.role = 'viewer'
+           AND lower(u.email) = ANY($2::text[])
+           AND u.id NOT IN ($3, $4, $5)`,
+        [DEMO.wsDesign, ssoEmails, DEMO.ownerId, DEMO.maliId, DEMO.leadId],
+      );
+    }
+    // Restore Launch PRD if collab/e2e markers polluted content or search_text.
+    const { rows: prd } = await pool.query<{ content: unknown; search_text: string | null; revision: number }>(
+      `SELECT content, search_text, revision FROM docs WHERE id = $1`,
+      [DEMO.docPrd],
+    );
+    const prdRow = prd[0];
+    const blob = `${JSON.stringify(prdRow?.content ?? {})}\n${prdRow?.search_text ?? ""}`;
+    if (prdRow && /collab-doc-|e2e comment /i.test(blob)) {
+      const clean = {
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 1, object_id: DEMO.blockInDoc },
+            content: [{ type: "text", text: "Goal" }],
+          },
+          {
+            type: "paragraph",
+            attrs: { object_id: uuid() },
+            content: [
+              { type: "text", text: "Requirement linked to board object " },
+              {
+                type: "reference",
+                attrs: { ref_type: "board", ref_id: DEMO.objectOnBoard },
+              },
+              { type: "text", text: "." },
+            ],
+          },
+        ],
+      };
+      const { docSearchText } = await import("./search-text");
+      await pool.query(
+        `UPDATE docs SET content = $1::jsonb, revision = GREATEST(revision, $2), search_text = $3, updated_at = now()
+         WHERE id = $4`,
+        [JSON.stringify(clean), prdRow.revision + 1, docSearchText("Launch PRD", clean as never), DEMO.docPrd],
+      );
+      const { collabDocName } = await import("./collab-ticket");
+      await pool.query(`DELETE FROM collab_docs WHERE name = $1`, [collabDocName("doc", DEMO.docPrd)]);
+    }
+    await pool.query("INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT DO NOTHING", [
+      "purge-e2e-artefacts-v1",
+    ]);
   }
 }
 

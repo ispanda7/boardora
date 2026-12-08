@@ -1,7 +1,7 @@
 "use client";
 import "@excalidraw/excalidraw/index.css";
 import { Excalidraw } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import type { Collaborator, ExcalidrawImperativeAPI, SocketId } from "@excalidraw/excalidraw/types";
 import type { BoardScene } from "@/lib/boards";
 import { ensureObjectIds } from "@/lib/object-ids";
 import { useEffect, useRef } from "react";
@@ -28,6 +28,12 @@ type Props = {
   viewMode?: boolean;
   onSelectionChange?: (selectedIds: string[]) => void;
   onViewport?: (v: ViewportInfo) => void;
+  collaborators?: Map<SocketId, Collaborator>;
+  isCollaborating?: boolean;
+  onPointerUpdate?: (payload: {
+    pointer: { x: number; y: number; tool: "pointer" | "laser" };
+    button: "down" | "up";
+  }) => void;
 };
 
 /** Thin wrapper so the rest of the app never imports Excalidraw directly (it is large and browser-only). */
@@ -41,6 +47,9 @@ export default function ExcalidrawCanvas({
   viewMode = false,
   onSelectionChange,
   onViewport,
+  collaborators,
+  isCollaborating = false,
+  onPointerUpdate,
 }: Props) {
   const last = useRef<string | null>(null);
   const jumped = useRef(false);
@@ -52,13 +61,21 @@ export default function ExcalidrawCanvas({
   const onApiRef = useRef(onApi);
   const onSelRef = useRef(onSelectionChange);
   const onVpRef = useRef(onViewport);
+  const onPtrRef = useRef(onPointerUpdate);
   const selKeyRef = useRef("");
   const vpKeyRef = useRef("");
   onApiRef.current = onApi;
   onSelRef.current = onSelectionChange;
   onVpRef.current = onViewport;
+  onPtrRef.current = onPointerUpdate;
 
   useEffect(() => () => onApiRef.current?.(null), []);
+
+  useEffect(() => {
+    const api = apiRef.current;
+    if (!api || !collaborators) return;
+    api.updateScene({ collaborators } as never);
+  }, [collaborators]);
 
   const bg =
     (initial.appState?.viewBackgroundColor as string) === "transparent"
@@ -112,11 +129,13 @@ export default function ExcalidrawCanvas({
       }}
       theme={dark ? "dark" : "light"}
       viewModeEnabled={viewMode}
+      isCollaborating={isCollaborating}
       zenModeEnabled
       gridModeEnabled={false}
       objectsSnapModeEnabled
       UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false } }}
       renderTopRightUI={() => null}
+      onPointerUpdate={(payload) => onPtrRef.current?.(payload)}
       onChange={(elements, appState) => {
         const selected = Object.keys(appState.selectedElementIds ?? {}).filter((id) => appState.selectedElementIds[id]);
         const selKey = selected.join(",");

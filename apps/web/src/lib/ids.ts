@@ -2,6 +2,10 @@ import { createHash, randomUUID } from "crypto";
 
 export const uuid = () => randomUUID();
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Guard before passing a route param to a `uuid` column (an invalid value would be a 500). */
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
+
 export function tokenHash(token: string): Buffer {
   return createHash("sha256").update(token).digest();
 }

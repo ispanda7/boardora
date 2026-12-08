@@ -25,8 +25,42 @@ type Entry = {
   hint: string;
   href: string;
   icon: ReactNode;
-  section: "suggested" | "results";
+  /** Body snippet for results that matched by content. */
+  snippet?: string;
+  section: "suggested" | "results" | "boards" | "docs" | "members" | "actions";
 };
+
+/** Body snippet: the explicit highlight, else whatever follows "Board · " / "Doc · " in the subtitle. */
+function snippetOf(r: SearchResult): string | undefined {
+  if (r.highlight) return r.highlight;
+  if ((r.type === "board" || r.type === "doc") && r.subtitle?.includes(" · ")) return r.subtitle.split(" · ").slice(1).join(" · ") || undefined;
+  return undefined;
+}
+
+function sectionOf(r: SearchResult): Entry["section"] {
+  return r.type === "board" ? "boards" : r.type === "doc" ? "docs" : r.type === "member" ? "members" : r.type === "action" ? "actions" : "results";
+}
+
+/** Wraps the typed term in <mark> (case-insensitive) so the match is visible without relying on colour alone. */
+function Snippet({ text, term }: { text: string; term: string }) {
+  if (!term) return <>{text}</>;
+  const lower = text.toLowerCase();
+  const needle = term.toLowerCase();
+  const out: ReactNode[] = [];
+  let i = 0;
+  let key = 0;
+  for (;;) {
+    const j = lower.indexOf(needle, i);
+    if (j < 0) {
+      out.push(text.slice(i));
+      break;
+    }
+    if (j > i) out.push(text.slice(i, j));
+    out.push(<mark key={key++}>{text.slice(j, j + needle.length)}</mark>);
+    i = j + needle.length;
+  }
+  return <>{out}</>;
+}
 
 const LIST_ID = "ws-palette-list";
 const optionId = (i: number) => `ws-palette-opt-${i}`;
@@ -156,7 +190,8 @@ export function CommandPalette() {
             hint: typeLabel(r),
             href: r.href,
             icon: iconFor(r.type, r.id),
-            section: "results",
+            snippet: snippetOf(r),
+            section: sectionOf(r),
           });
         }
       }
@@ -225,7 +260,18 @@ export function CommandPalette() {
   else if (empty) status = t("wsNoResults", { q: q.trim() });
   else if (term && entries.length > 0) status = t("pickerCount", { n: entries.length });
 
-  const sectionLabel = (s: Entry["section"]) => (s === "suggested" ? t("wsPaletteSuggested") : t("wsPaletteResults"));
+  const sectionLabel = (s: Entry["section"]) =>
+    s === "suggested"
+      ? t("wsPaletteSuggested")
+      : s === "boards"
+        ? t("wsPaletteBoards")
+        : s === "docs"
+          ? t("wsPaletteDocs")
+          : s === "members"
+            ? t("wsPaletteMembers")
+            : s === "actions"
+              ? t("wsPaletteActions")
+              : t("wsPaletteResults");
 
   return (
     <div
@@ -276,7 +322,14 @@ export function CommandPalette() {
                 <span className="ws-palette-ico" aria-hidden="true">
                   {e.icon}
                 </span>
-                <span className="ws-palette-label">{e.label}</span>
+                <span className="ws-palette-text">
+                  <span className="ws-palette-label">{e.label}</span>
+                  {e.snippet ? (
+                    <span className="ws-palette-snippet">
+                      <Snippet text={e.snippet} term={q.trim()} />
+                    </span>
+                  ) : null}
+                </span>
                 <span className="ws-palette-hint">{e.hint}</span>
               </div>
             </li>

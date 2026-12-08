@@ -2,11 +2,12 @@ import { err, json } from "@/lib/http";
 import type { JSONContent } from "@tiptap/react";
 import { parseJsonText, readTextLimited } from "@/lib/body-limit";
 import { currentUser } from "@/lib/session";
+import { currentUserFromRequest } from "@/lib/server/auth-user";
 import { getDoc, saveDoc } from "@/lib/server/docs";
 import { docSaveHasPayload } from "@/lib/save-body";
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const user = await currentUser();
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const user = await currentUserFromRequest(req);
   if (!user) return err(401, "UNAUTHORIZED");
   const { id } = await ctx.params;
   const doc = await getDoc(user, id);

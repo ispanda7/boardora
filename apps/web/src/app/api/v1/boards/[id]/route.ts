@@ -1,12 +1,13 @@
 import { err, json } from "@/lib/http";
 import { parseJsonText, readTextLimited } from "@/lib/body-limit";
 import { currentUser } from "@/lib/session";
+import { currentUserFromRequest } from "@/lib/server/auth-user";
 import { getBoard, saveBoard } from "@/lib/server/boards";
 import type { BoardScene } from "@/lib/boards";
 import { boardSaveHasPayload } from "@/lib/save-body";
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const user = await currentUser();
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const user = await currentUserFromRequest(req);
   if (!user) return err(401, "UNAUTHORIZED");
   const { id } = await ctx.params;
   const board = await getBoard(user, id);

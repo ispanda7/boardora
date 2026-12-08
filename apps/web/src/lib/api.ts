@@ -4,37 +4,82 @@
  */
 import { emptyConfig, type AuthConfig, type AuthMethod } from "./auth-config";
 import { apiFetch, ApiError } from "./client-fetch";
-import type { InviteRole, MemberRole, NameProblem } from "./workspace";
+import type { InviteRole, LinkInviteRole, MemberRole, NameProblem } from "./workspace";
 
 export type Member = { email: string; role: MemberRole; joined_at: string | null; invite_expires_at: string | null };
 export type Workspace = { id: string; name: string; my_role: MemberRole; members: Member[] };
+/** Reusable workspace invite link. `url` is only filled right after creation (the token is not stored). */
+export type InviteLink = {
+  id: string;
+  role: LinkInviteRole;
+  url: string;
+  expires_at: string;
+  max_uses: number | null;
+  use_count: number;
+  revoked_at: string | null;
+  created_at: string;
+};
+export type NotificationItem = {
+  id: string;
+  workspace_id: string | null;
+  kind: string;
+  payload: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+};
+export type NotificationList = { items: NotificationItem[]; unread: number };
 export type InviteInfo = { workspace_name: string; inviter: string; role: InviteRole; expires_at: string; joined: boolean };
 
 export interface WorkspaceApi {
   list(): Promise<Workspace[]>;
   get(id: string): Promise<Workspace | null>;
   create(name: string): Promise<{ ok: true; workspace: Workspace } | { ok: false; problem: NameProblem }>;
-  invite(id: string, emails: string[], role: InviteRole): Promise<{ sent: number; skipped: string[] }>;
+  invite(id: string, emails: string[], role: InviteRole, message?: string): Promise<{ sent: number; skipped: string[] }>;
   inviteInfo(token: string): Promise<InviteInfo | null>;
   setRole(id: string, email: string, role: InviteRole): Promise<boolean>;
-  /** Owner only. Rejects with ApiError (409 LAST_OWNER, 403 FORBIDDEN, 404 NOT_FOUND). */
+  /** Owner and admin. Rejects with ApiError (409 LAST_OWNER, 403 FORBIDDEN, 404 NOT_FOUND). */
   removeMember(id: string, email: string): Promise<void>;
-  /** Owner only. Deletes a pending invite. */
+  /** Owner and admin. Deletes a pending invite. */
   revokeInvite(id: string, email: string): Promise<void>;
-  /** Owner only. Issues a fresh invite with a new 7-day expiry. */
+  /** Owner and admin. Issues a fresh invite with a new 7-day expiry. */
   resendInvite(id: string, email: string): Promise<void>;
-  /** Owner only. */
+  /** Owner only (transfer_ownership). Makes `email` (a joined member) the owner; the caller becomes admin. Rejects with ApiError (400 SELF, 403 FORBIDDEN, 404 NOT_MEMBER). */
+  transferOwnership(id: string, email: string): Promise<void>;
+  /** Managers only. Links in the list have an empty `url` (the token is not stored). */
+  listInviteLinks(id: string): Promise<InviteLink[]>;
+  /** Managers only. The returned link carries the shareable `url`. */
+  createInviteLink(id: string, role?: LinkInviteRole, maxUses?: number | null): Promise<InviteLink>;
+  revokeInviteLink(id: string, linkId: string): Promise<void>;
+  notifications: {
+    list(): Promise<NotificationList>;
+    markRead(opts: { ids?: string[]; all?: boolean }): Promise<{ updated: number }>;
+  };
+  /** Owner and admin. */
   rename(id: string, name: string): Promise<{ ok: true } | { ok: false; problem: NameProblem }>;
   getAuthConfig(id: string): Promise<AuthConfig>;
   saveMethod(id: string, m: AuthMethod, v: { client_id: string; secret?: string }): Promise<AuthConfig>;
   testMethod(id: string, m: AuthMethod): Promise<{ ok: boolean; code?: "BAD_CLIENT" | "UNREACHABLE" }>;
   setEnabled(id: string, m: AuthMethod, enabled: boolean): Promise<AuthConfig | { error: "NOT_TESTED" }>;
   setSsoRequired(id: string, v: boolean): Promise<AuthConfig>;
+  setSsoSignup(id: string, v: boolean): Promise<AuthConfig>;
   accept(token: string): Promise<{ workspace_id: string } | null>;
   login(email: string, password: string, opts?: { remember?: boolean; workspace_id?: string }): Promise<{ ok: true } | { ok: false; code: string }>;
-  logout(): Promise<void>;
+  logout(): Promise<{ end_session_url?: string | null }>;
   me(): Promise<{ id: string; email: string } | null>;
+  listSessions(): Promise<SessionInfo[]>;
+  revokeSession(id: string): Promise<void>;
 }
+
+export type SessionInfo = {
+  id: string;
+  auth_via: "password" | "oidc";
+  user_agent: string | null;
+  ip: string | null;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  current: boolean;
+};
 
 export const workspaceApi: WorkspaceApi = {
   list: () => apiFetch<Workspace[]>("/v1/workspaces"),
@@ -58,8 +103,13 @@ export const workspaceApi: WorkspaceApi = {
     if (!res.ok) throw new ApiError(res.status, "ERROR");
     return body;
   },
-  invite: (id, emails, role) =>
-    apiFetch(`/v1/workspaces/${id}/invite`, { method: "POST", body: JSON.stringify({ emails, role }) }),
+  invite: (id, emails, role, message) => {
+    const note = message?.trim();
+    return apiFetch(`/v1/workspaces/${id}/invite`, {
+      method: "POST",
+      body: JSON.stringify({ emails, role, ...(note ? { message: note } : {}) }),
+    });
+  },
   async inviteInfo(token) {
     try {
       return await apiFetch<InviteInfo>(`/v1/invites/${token}`);
@@ -82,6 +132,28 @@ export const workspaceApi: WorkspaceApi = {
   },
   async resendInvite(id, email) {
     await apiFetch(`/v1/workspaces/${id}/invites/resend`, { method: "POST", body: JSON.stringify({ email }) });
+  },
+  async transferOwnership(id, email) {
+    await apiFetch(`/v1/workspaces/${id}/members/transfer`, { method: "POST", body: JSON.stringify({ email }) });
+  },
+  async listInviteLinks(id) {
+    const r = await apiFetch<{ links: InviteLink[] }>(`/v1/workspaces/${id}/invite-links`);
+    return r.links;
+  },
+  async createInviteLink(id, role = "viewer", maxUses) {
+    const r = await apiFetch<{ link: InviteLink }>(`/v1/workspaces/${id}/invite-links`, {
+      method: "POST",
+      body: JSON.stringify({ role, ...(maxUses ? { max_uses: maxUses } : {}) }),
+    });
+    return r.link;
+  },
+  async revokeInviteLink(id, linkId) {
+    await apiFetch(`/v1/workspaces/${id}/invite-links`, { method: "DELETE", body: JSON.stringify({ id: linkId }) });
+  },
+  notifications: {
+    list: () => apiFetch<NotificationList>("/v1/notifications"),
+    markRead: (opts) =>
+      apiFetch<{ updated: number }>("/v1/notifications/read", { method: "POST", body: JSON.stringify(opts) }),
   },
   async rename(id, name) {
     const res = await fetch(`/v1/workspaces/${id}/rename`, {
@@ -112,6 +184,11 @@ export const workspaceApi: WorkspaceApi = {
       method: "POST",
       body: JSON.stringify({ action: "sso", sso_required: v }),
     }),
+  setSsoSignup: (id, v) =>
+    apiFetch(`/v1/workspaces/${id}/auth`, {
+      method: "POST",
+      body: JSON.stringify({ action: "sso_signup", sso_signup: v }),
+    }),
   async accept(token) {
     try {
       return await apiFetch<{ workspace_id: string }>(`/v1/invites/${token}`, { method: "POST" });
@@ -135,13 +212,20 @@ export const workspaceApi: WorkspaceApi = {
       return { ok: false as const, code: e instanceof ApiError ? e.code : "ERROR" };
     }
   },
-  logout: () => apiFetch("/v1/logout", { method: "POST" }),
+  logout: () => apiFetch<{ ok: true; end_session_url?: string | null }>("/v1/logout", { method: "POST" }),
   async me() {
     try {
       return await apiFetch("/v1/me");
     } catch {
       return null;
     }
+  },
+  async listSessions() {
+    const r = await apiFetch<{ sessions: SessionInfo[] }>("/v1/sessions");
+    return r.sessions;
+  },
+  async revokeSession(id) {
+    await apiFetch("/v1/sessions", { method: "DELETE", body: JSON.stringify({ id }) });
   },
 };
 

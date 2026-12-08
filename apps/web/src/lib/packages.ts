@@ -61,6 +61,15 @@ export const packageApi = {
       throw e;
     }
   },
+  /** Diff of package `id` against any other package `otherId` in the same workspace. null = not found. */
+  async compare(id: string, otherId: string) {
+    try {
+      return await apiFetch<PackageCompare>(`/v1/packages/${id}/compare?other=${encodeURIComponent(otherId)}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
   async send(id: string) {
     try {
       return await apiFetch<{ id: string }>(`/v1/packages/${id}/runs`, { method: "POST" });

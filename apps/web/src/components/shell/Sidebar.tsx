@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { avatarColor, avatarInitials, workspaceMonogram } from "@/lib/avatar-color";
 import { workspaceApi } from "@/lib/api";
+import { useTheme } from "@/lib/theme";
 import { useT, type Key } from "@/lib/i18n";
 import { CAPS } from "@/lib/permissions";
 import { DEMO } from "@/lib/seed-ids";
@@ -107,6 +108,7 @@ export function Sidebar() {
   const pathname = usePathname() || "";
   const router = useRouter();
   const uid = useId();
+  const { theme, toggle: toggleTheme } = useTheme();
 
   const asideRef = useRef<HTMLElement>(null);
   const switchRef = useRef<HTMLButtonElement>(null);
@@ -161,18 +163,24 @@ export function Sidebar() {
   async function signOut() {
     setSignOutFailed(false);
     try {
-      await workspaceApi.logout();
+      const r = await workspaceApi.logout();
+      setUserOpen(false);
+      closeDrawer();
+      if (r?.end_session_url) {
+        window.location.href = r.end_session_url;
+        return;
+      }
     } catch {
       setSignOutFailed(true);
       return;
     }
-    setUserOpen(false);
-    closeDrawer();
     router.push(`/login/${workspaceId ?? DEMO.wsDesign}`);
   }
 
   const toggleLang = () => setLang(lang === "en" ? "th" : "en");
   const otherCode = lang === "en" ? "TH" : "EN";
+  const themeNow = theme === "dark" ? t("themeDark") : t("themeLight");
+  const themeNext = theme === "dark" ? t("themeLight") : t("themeDark");
   const email = me?.email ?? "";
   const userSeed = email || "you";
 
@@ -379,7 +387,7 @@ export function Sidebar() {
             <strong>{t("wsYou")}</strong>
             <span>{email}</span>
           </span>
-          <button type="button" className="lang" aria-label={`${lang.toUpperCase()} — ${t("wsLanguage")}: ${t("lang")}`} onClick={toggleLang}>
+          <button type="button" className="lang" aria-label={`${lang.toUpperCase()} — ${t("wsLanguage")}`} onClick={toggleLang}>
             {lang.toUpperCase()}
           </button>
           <Popover
@@ -399,6 +407,21 @@ export function Sidebar() {
               <span aria-hidden="true" style={{ fontWeight: 600 }}>
                 {lang.toUpperCase()} → {otherCode}
               </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              aria-label={`${t("accountTheme")}: ${themeNow} → ${themeNext}`}
+              onClick={toggleTheme}
+            >
+              <span style={{ flex: 1 }}>{t("accountTheme")}</span>
+              <span aria-hidden="true" style={{ fontWeight: 600 }}>
+                {themeNow} → {themeNext}
+              </span>
+            </button>
+            <button type="button" role="menuitem" onClick={() => go("/account")}>
+              <IconAccount size={16} />
+              {t("accountSettings")}
             </button>
             <div className="div" role="separator" />
             <button type="button" role="menuitem" onClick={signOut}>

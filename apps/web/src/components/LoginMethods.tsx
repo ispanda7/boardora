@@ -1,9 +1,10 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/lib/i18n";
 import { workspaceApi } from "@/lib/api";
 import { loginOptions, type AuthConfig } from "@/lib/auth-config";
+import { apiFetch, ApiError } from "@/lib/client-fetch";
 import { btnGhost, btnPrimary, field } from "./ui";
 
 /** Split-layout login matching design/mockups/01-login.html */
@@ -18,15 +19,44 @@ export function LoginMethods({
 }) {
   const { t } = useT();
   const router = useRouter();
+  const search = useSearchParams();
   const options = loginOptions(config);
-  const sso = options.filter((o) => o !== "email");
+  const ssoOn = options.includes("oidc");
+  const showEmail = options.includes("email");
+  const ssoError = search.get("sso");
   const [email, setEmail] = useState("owner@example.com");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState("");
-  const [forgotMsg, setForgotMsg] = useState(false);
+  const [forgot, setForgot] = useState<"idle" | "busy" | "sent" | "need_email" | "rate" | "error">("idle");
   const [busy, setBusy] = useState(false);
+  const [breakGlass, setBreakGlass] = useState(false);
+
+  const banner =
+    ssoError === "need_invite"
+      ? t("ssoNeedInvite")
+      : ssoError === "error"
+        ? t("ssoLoginFailed")
+        : error
+          ? error
+          : "";
+
+  /** Always shows the same "if an account exists" message on success, so the form never reveals which emails are registered. */
+  async function onForgot() {
+    const em = email.trim();
+    if (!em) {
+      setForgot("need_email");
+      return;
+    }
+    setForgot("busy");
+    try {
+      await apiFetch("/v1/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: em }) });
+      setForgot("sent");
+    } catch (e) {
+      setForgot(e instanceof ApiError && e.status === 429 ? "rate" : "error");
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,7 +69,13 @@ export function LoginMethods({
     const r = await workspaceApi.login(email, password, { remember, workspace_id: workspaceId });
     setBusy(false);
     if (!r.ok) {
-      setError(r.code === "RATE_LIMITED" ? t("loginRateLimited") : t("loginBadCreds"));
+      setError(
+        r.code === "RATE_LIMITED"
+          ? t("loginRateLimited")
+          : r.code === "SSO_REQUIRED"
+            ? t("ssoRequiredLogin")
+            : t("loginBadCreds"),
+      );
       return;
     }
     router.push("/workspaces");
@@ -74,7 +110,7 @@ export function LoginMethods({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/boardora-mark.svg" alt="" width={36} height={36} />
           <div>
-            <h1 className="m-0 text-[22px] font-semibold text-white">{t("appName")}</h1>
+            <p className="m-0 text-[22px] font-semibold text-white">{t("appName")}</p>
             <p className="m-0 mt-1 text-sm text-[#D5E6FF]">{t("loginValue")}</p>
           </div>
         </>
@@ -86,7 +122,7 @@ export function LoginMethods({
               <img src="/brand/boardora-mark.svg" alt="" width={28} height={28} />
               {t("appName")}
             </div>
-            <h1 className="mt-4 text-[40px] font-semibold leading-tight tracking-tight text-white">{t("loginValue")}</h1>
+            <p className="mt-4 text-[40px] font-semibold leading-tight tracking-tight text-white">{t("loginValue")}</p>
             <p className="mt-3 max-w-[22ch] text-xl leading-relaxed text-[#D5E6FF]">{t("loginLead")}</p>
           </div>
           <p className="relative z-10 text-[#9AA6B8]">{t("loginByline")}</p>
@@ -95,87 +131,100 @@ export function LoginMethods({
     </aside>
   );
 
+  const emailForm = (showEmail || breakGlass) && (
+    <>
+      <label className="mt-3 block font-semibold">
+        {t("emailLabel")}
+        <input
+          className={`${field} mt-1 font-normal`}
+          type="email"
+          autoComplete="username"
+          value={email}
+          aria-invalid={!!error || undefined}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </label>
+      <label className="mt-3 block font-semibold">
+        {t("passwordLabel")}
+        <input
+          className={`${field} mt-1 font-normal`}
+          type={showPw ? "text" : "password"}
+          autoComplete="current-password"
+          value={password}
+          aria-invalid={!!error || undefined}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <span className="mt-1 block text-sm font-normal text-muted">
+          <button type="button" className="font-semibold text-primary-text" onClick={() => setShowPw((v) => !v)}>
+            {showPw ? t("hidePassword") : t("showPassword")}
+          </button>
+        </span>
+      </label>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <label className="font-medium">
+          <input type="checkbox" className="mr-2" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          {t("rememberMe")}
+        </label>
+        <button type="button" className="text-primary-text" disabled={forgot === "busy"} onClick={() => void onForgot()}>
+          {t("forgotPassword")}
+        </button>
+      </div>
+      <button type="submit" disabled={busy} className={`${btnPrimary} mt-5 w-full`}>
+        {t("signIn")}
+      </button>
+    </>
+  );
+
   return (
     <div className="grid min-h-dvh md:grid-cols-2">
       {brandPanel(false)}
       {brandPanel(true)}
-      <div className="flex flex-col justify-center bg-white px-5 py-10 md:px-12">
-        <form id="main" className="mx-auto w-full max-w-[400px]" onSubmit={onSubmit} noValidate>
-          <h2 className="text-xl font-semibold">{t("loginTitle", { name: name || t("appName") })}</h2>
+      <main id="main" className="flex flex-col justify-center bg-bg px-5 py-10 md:px-12">
+        <form className="mx-auto w-full max-w-[400px]" onSubmit={onSubmit} noValidate>
+          <h1 className="text-xl font-semibold">{t("loginTitle", { name: name || t("appName") })}</h1>
           <p className="mt-1 text-muted">{t("loginHint")}</p>
-          {error ? (
-            <div role="alert" className="mt-3 rounded-[10px] border border-[#F5B5B0] bg-[#FEECEC] px-4 py-3 text-[#7A1C15]">
-              {error}
+          {banner ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-[10px] border border-[#F5B5B0] bg-[#FEECEC] px-4 py-3 text-[#7A1C15]"
+            >
+              {banner}
             </div>
           ) : null}
-          {forgotMsg ? (
+          {forgot === "sent" ? (
             <div role="status" className="mt-3 rounded-[10px] border border-[#C5DDFC] bg-surface-2 px-4 py-3">
               {t("forgotPasswordMsg")}
             </div>
+          ) : forgot === "need_email" || forgot === "rate" || forgot === "error" ? (
+            <div role="alert" className="mt-3 rounded-[10px] border border-[#F5B5B0] bg-[#FEECEC] px-4 py-3 text-[#7A1C15]">
+              {forgot === "need_email" ? t("forgotEmailNeeded") : forgot === "rate" ? t("forgotRateLimited") : t("forgotFailed")}
+            </div>
           ) : null}
-          {options.includes("email") && (
-            <>
-              <label className="mt-3 block font-semibold">
-                {t("emailLabel")}
-                <input
-                  className={`${field} mt-1 font-normal`}
-                  type="email"
-                  autoComplete="username"
-                  value={email}
-                  aria-invalid={!!error || undefined}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <label className="mt-3 block font-semibold">
-                {t("passwordLabel")}
-                <input
-                  className={`${field} mt-1 font-normal`}
-                  type={showPw ? "text" : "password"}
-                  autoComplete="current-password"
-                  value={password}
-                  aria-invalid={!!error || undefined}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <span className="mt-1 block text-sm font-normal text-muted">
-                  <button
-                    type="button"
-                    className="font-semibold text-primary-text"
-                    onClick={() => setShowPw((v) => !v)}
-                  >
-                    {showPw ? t("hidePassword") : t("showPassword")}
-                  </button>
-                </span>
-              </label>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <label className="font-medium">
-                  <input type="checkbox" className="mr-2" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                  {t("rememberMe")}
-                </label>
-                <button type="button" className="text-primary-text" onClick={() => setForgotMsg(true)}>
-                  {t("forgotPassword")}
-                </button>
-              </div>
-              <button type="submit" disabled={busy} className={`${btnPrimary} mt-5 w-full`}>
-                {t("signIn")}
-              </button>
-            </>
+
+          {ssoOn && (
+            <div className={showEmail || breakGlass ? "mt-5" : "mt-5"}>
+              <a
+                className={`${btnPrimary} inline-flex w-full items-center justify-center no-underline`}
+                href={`/api/v1/auth/oidc/start?workspace=${encodeURIComponent(workspaceId)}&next=${encodeURIComponent(`/workspaces/${workspaceId}`)}`}
+              >
+                {t("continueSso")}
+              </a>
+            </div>
           )}
-          {sso.length > 0 && (
-            <>
-              <p className="my-4 text-center text-muted">{t("orContinue")}</p>
-              <ul className="space-y-2">
-                {sso.map((o) => (
-                  <li key={o}>
-                    <button type="button" className={`${btnGhost} w-full`}>
-                      {t("loginVia", { method: t(`m_${o}` as const) })}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
+
+          {ssoOn && (showEmail || breakGlass) && <p className="my-4 text-center text-muted">{t("orContinue")}</p>}
+
+          {emailForm}
+
+          {ssoOn && !showEmail && !breakGlass && (
+            <p className="mt-4 text-center text-sm">
+              <button type="button" className="font-semibold text-primary-text" onClick={() => setBreakGlass(true)}>
+                {t("ownerBreakGlass")}
+              </button>
+            </p>
           )}
         </form>
-      </div>
+      </main>
     </div>
   );
 }

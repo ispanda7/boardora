@@ -3,8 +3,10 @@ import { query } from "../db";
 import { checklistProgress, deriveAttention, derivePipeline } from "../home-derive";
 import type { SessionUser } from "../session";
 import { can } from "../permissions";
+import { resolvePackageLabel, type PackageItem } from "./packages";
 import { membershipRole } from "./workspaces";
 import { listStars } from "./stars";
+import { escapeLike, highlightSnippet } from "../search-text";
 
 function textFromDoc(content: unknown): string {
   type Node = { type?: string; text?: string; content?: Node[] };
@@ -67,10 +69,13 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
     body: string;
     created_at: Date;
     author_id: string;
+    author_email: string;
     doc_title: string;
   }>(
-    `SELECT c.id, c.doc_id, c.body, c.created_at, c.author_id, d.title AS doc_title
-     FROM doc_comments c JOIN docs d ON d.id = c.doc_id
+    `SELECT c.id, c.doc_id, c.body, c.created_at, c.author_id, u.email AS author_email, d.title AS doc_title
+     FROM doc_comments c
+     JOIN docs d ON d.id = c.doc_id
+     JOIN users u ON u.id = c.author_id
      WHERE c.workspace_id = $1 AND c.resolved_at IS NULL
      ORDER BY c.created_at DESC LIMIT 20`,
     [workspaceId],
@@ -145,20 +150,27 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
     .sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))
     .slice(0, 8);
 
+  const latestPkgLabel = latestPkg
+    ? await resolvePackageLabel({
+        name: latestPkg.manifest?.name,
+        items: latestPkg.manifest?.items as PackageItem[] | undefined,
+      })
+    : null;
+
   const packagesAwaiting =
-    can(role, "send") && latestPkg && (!latestRun || latestRun.status === "queued")
+    can(role, "send") && latestPkg && latestPkgLabel && (!latestRun || latestRun.status === "queued")
       ? [
           {
             id: latestPkg.id,
-            label: (latestPkg.manifest as { name?: string })?.name || "Context package",
+            label: latestPkgLabel,
             created_at: latestPkg.created_at.toISOString(),
           },
         ]
-      : latestPkg && !latestRun
+      : latestPkg && !latestRun && latestPkgLabel
         ? [
             {
               id: latestPkg.id,
-              label: (latestPkg.manifest as { name?: string })?.name || "Context package",
+              label: latestPkgLabel,
               created_at: latestPkg.created_at.toISOString(),
             },
           ]
@@ -167,11 +179,11 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
   // If a package exists but no run, treat as awaiting confirm for senders
   const attention = deriveAttention({
     role,
-    packagesAwaiting: can(role, "send") && latestPkg && !latestRun
+    packagesAwaiting: can(role, "send") && latestPkg && !latestRun && latestPkgLabel
       ? [
           {
             id: latestPkg.id,
-            label: (latestPkg.manifest as { name?: string })?.name || "Context package",
+            label: latestPkgLabel,
             created_at: latestPkg.created_at.toISOString(),
           },
         ]
@@ -201,7 +213,7 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
           content_hash: latestPkg.content_hash,
           created_at: latestPkg.created_at.toISOString(),
           item_count: Array.isArray(latestPkg.manifest?.items) ? latestPkg.manifest.items!.length : 0,
-          label: (latestPkg.manifest as { name?: string })?.name,
+          label: latestPkgLabel ?? undefined,
         }
       : null,
     latestRun: latestRun
@@ -209,7 +221,24 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
       : null,
   });
 
-  const activity: Array<{ id: string; at: string; kind: string; title: string; href?: string }> = [];
+  const shortName = (email: string) => {
+    const local = email.split("@")[0] ?? email;
+    const parts = local.split(/[._-]+/).filter(Boolean);
+    if (!parts.length) return email;
+    return parts.map((p) => p[0]!.toUpperCase() + p.slice(1)).join(" ");
+  };
+
+  type Act = {
+    id: string;
+    at: string;
+    kind: string;
+    title: string;
+    href?: string;
+    actor?: string;
+    role?: string;
+    self?: boolean;
+  };
+  const activity: Act[] = [];
   for (const b of boards.slice(0, 10)) {
     activity.push({
       id: `board:${b.id}:${b.revision}`,
@@ -234,16 +263,42 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
       at: c.created_at.toISOString(),
       kind: "comment",
       title: c.doc_title,
+      actor: shortName(c.author_email),
+      self: c.author_id === user.id,
       href: `/workspaces/${workspaceId}/docs/${c.doc_id}`,
     });
   }
   for (const p of pkgs) {
+    const title = await resolvePackageLabel({
+      name: (p.manifest as { name?: string })?.name,
+      items: (p.manifest as { items?: PackageItem[] })?.items,
+    });
     activity.push({
       id: `pkg:${p.id}`,
       at: p.created_at.toISOString(),
       kind: "package",
-      title: (p.manifest as { name?: string })?.name || "Package",
+      title,
       href: `/workspaces/${workspaceId}/packages/${p.id}`,
+    });
+  }
+  // Recent joins
+  const { rows: joins } = await query<{ email: string; role: string; joined_at: Date; user_id: string }>(
+    `SELECT u.email, m.role, m.joined_at, u.id AS user_id
+     FROM memberships m JOIN users u ON u.id = m.user_id
+     WHERE m.workspace_id = $1 AND m.joined_at IS NOT NULL
+     ORDER BY m.joined_at DESC LIMIT 10`,
+    [workspaceId],
+  );
+  for (const j of joins) {
+    activity.push({
+      id: `join:${j.user_id}:${j.joined_at.toISOString()}`,
+      at: j.joined_at.toISOString(),
+      kind: "joined",
+      title: shortName(j.email),
+      actor: shortName(j.email),
+      role: j.role,
+      self: j.user_id === user.id,
+      href: `/workspaces/${workspaceId}/settings/members`,
     });
   }
   activity.sort((a, b) => (a.at < b.at ? 1 : -1));
@@ -283,16 +338,32 @@ export async function getWorkspaceHome(user: SessionUser, workspaceId: string) {
 export async function searchWorkspace(user: SessionUser, workspaceId: string, q: string) {
   const role = await membershipRole(workspaceId, user.id);
   if (!role) return null;
-  const term = q.trim().toLowerCase();
-  if (!term) return { results: [] as Array<{ type: string; id: string; title: string; href: string; subtitle?: string }> };
+  const term = q.trim().toLowerCase().slice(0, 100);
+  if (!term)
+    return {
+      results: [] as Array<{ type: string; id: string; title: string; href: string; subtitle?: string; highlight?: string }>,
+    };
+  const like = `%${escapeLike(term)}%`;
 
-  const { rows: boards } = await query<{ id: string; name: string }>(
-    `SELECT id, name FROM boards WHERE workspace_id = $1 AND lower(name) LIKE $2 LIMIT 10`,
-    [workspaceId, `%${term}%`],
+  // Name/title substring OR body substring (search_text, trigram-indexed when pg_trgm exists) OR
+  // all-words match via the 'simple' tsvector GIN index. Name matches rank first.
+  const { rows: boards } = await query<{ id: string; name: string; search_text: string | null }>(
+    `SELECT id, name, search_text FROM boards
+     WHERE workspace_id = $1 AND (
+       name ILIKE $2 OR search_text ILIKE $2
+       OR to_tsvector('simple', coalesce(search_text, '')) @@ plainto_tsquery('simple', $3)
+     )
+     ORDER BY (name ILIKE $2) DESC, updated_at DESC LIMIT 10`,
+    [workspaceId, like, term],
   );
-  const { rows: docs } = await query<{ id: string; title: string }>(
-    `SELECT id, title FROM docs WHERE workspace_id = $1 AND lower(title) LIKE $2 LIMIT 10`,
-    [workspaceId, `%${term}%`],
+  const { rows: docs } = await query<{ id: string; title: string; search_text: string | null }>(
+    `SELECT id, title, search_text FROM docs
+     WHERE workspace_id = $1 AND (
+       title ILIKE $2 OR search_text ILIKE $2
+       OR to_tsvector('simple', coalesce(search_text, '')) @@ plainto_tsquery('simple', $3)
+     )
+     ORDER BY (title ILIKE $2) DESC, updated_at DESC LIMIT 10`,
+    [workspaceId, like, term],
   );
   const { rows: members } = await query<{ email: string; role: string }>(
     `SELECT u.email, m.role FROM memberships m JOIN users u ON u.id = m.user_id
@@ -300,21 +371,28 @@ export async function searchWorkspace(user: SessionUser, workspaceId: string, q:
     [workspaceId, `%${term}%`],
   );
 
+  /** Body snippet, only when the match is not simply the title. */
+  const highlightFor = (title: string, searchText: string | null): string | undefined => {
+    if (title.toLowerCase().includes(term)) return undefined;
+    return highlightSnippet(searchText, term) ?? undefined;
+  };
+  const withHighlight = <T extends object>(base: T, label: string, h: string | undefined) =>
+    h ? { ...base, subtitle: `${label} · ${h}`, highlight: h } : { ...base, subtitle: label };
   const results = [
-    ...boards.map((b) => ({
-      type: "board",
-      id: b.id,
-      title: b.name,
-      href: `/workspaces/${workspaceId}/boards/${b.id}`,
-      subtitle: "Board",
-    })),
-    ...docs.map((d) => ({
-      type: "doc",
-      id: d.id,
-      title: d.title,
-      href: `/workspaces/${workspaceId}/docs/${d.id}`,
-      subtitle: "Doc",
-    })),
+    ...boards.map((b) =>
+      withHighlight(
+        { type: "board", id: b.id, title: b.name, href: `/workspaces/${workspaceId}/boards/${b.id}` },
+        "Board",
+        highlightFor(b.name, b.search_text),
+      ),
+    ),
+    ...docs.map((d) =>
+      withHighlight(
+        { type: "doc", id: d.id, title: d.title, href: `/workspaces/${workspaceId}/docs/${d.id}` },
+        "Doc",
+        highlightFor(d.title, d.search_text),
+      ),
+    ),
     ...members.map((m) => ({
       type: "member",
       id: m.email,

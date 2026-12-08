@@ -6,7 +6,7 @@ import { matchTargets, type Target } from "@/lib/references";
 import { btnGhost, field } from "./ui";
 
 /** Native <dialog> (focus trap + Esc). Type to filter, Enter picks the first match, Arrow Down moves into the list. */
-export function LinkPicker({ open, workspaceId, onPick, onClose }: { open: boolean; workspaceId: string; onPick: (t: Target) => void; onClose: () => void }) {
+export function LinkPicker({ open, workspaceId, onPick, onClose, hint }: { open: boolean; workspaceId: string; onPick: (t: Target) => void; onClose: () => void; hint?: string }) {
   const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -26,6 +26,7 @@ export function LinkPicker({ open, workspaceId, onPick, onClose }: { open: boole
     <dialog ref={ref} onClose={onClose} aria-labelledby={`${id}-t`} className="m-auto w-[min(32rem,calc(100vw-1.5rem))] rounded-lg border border-line bg-surface p-0 text-ink shadow-pop">
       <div className="p-4 sm:p-6">
         <h2 id={`${id}-t`} className="text-xl font-semibold">{t("pickerTitle")}</h2>
+        {hint ? <p className="mt-1 text-sm text-muted">{hint}</p> : null}
         <label htmlFor={`${id}-q`} className="mt-3 block font-medium">{t("pickerSearch")}</label>
         <input id={`${id}-q`} autoFocus value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" aria-describedby={`${id}-c`} className={`${field} mt-1`}
           onKeyDown={(e) => {

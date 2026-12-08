@@ -65,7 +65,7 @@ export function derivePipeline(input: {
       itemCount: pkg.item_count,
       sentAt: run ? pkg.created_at : null,
       resultStatus,
-      label: pkg.label || "Package",
+      label: pkg.label || "Context package",
     },
   };
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useT, type Key } from "@/lib/i18n";
 import { ApiError } from "@/lib/client-fetch";
+import { CAPS } from "@/lib/permissions";
 import { avatarColor, avatarInitials } from "@/lib/avatar-color";
 import type { AttentionItem } from "@/lib/home-derive";
 import { bangkokParts, dayKeyBangkok, groupByDay } from "@/lib/relative-time";
@@ -60,6 +61,7 @@ function HomeSkeleton() {
   const block = (h: number, extra?: CSSProperties) => <div className="skel" style={{ height: h, borderRadius: 12, ...extra }} />;
   return (
     <div role="status" aria-busy="true">
+      <h1 className="sr-only">{t("loadingWorkspace")}</h1>
       <span className="sr-only">{t("loadingWorkspace")}</span>
       <div aria-hidden="true">
         <div className="skel skel-block" style={{ width: "36%", height: 28 }} />
@@ -394,7 +396,29 @@ const ACTIVITY: Record<string, { glyph: string; label: Key }> = {
   doc_updated: { glyph: "¶", label: "wsActDoc" },
   comment: { glyph: "“", label: "wsActComment" },
   package: { glyph: "⇪", label: "wsActPackage" },
+  joined: { glyph: "+", label: "wsActJoined" },
 };
+
+function activitySentence(
+  t: (k: Key, vars?: Record<string, string | number>) => string,
+  ev: WorkspaceHome["activity"][number],
+): string {
+  const roleLabel = ev.role ? (ev.role in CAPS ? t(`role_${ev.role}` as Key) : ev.role) : "";
+  if (ev.kind === "comment") {
+    return ev.self
+      ? t("wsActSentence_comment_you", { target: ev.title })
+      : t("wsActSentence_comment", { actor: ev.actor || t("wsActSomeone"), target: ev.title });
+  }
+  if (ev.kind === "joined") {
+    return ev.self
+      ? t("wsActSentence_joined_you", { role: roleLabel })
+      : t("wsActSentence_joined", { actor: ev.actor || ev.title || t("wsActSomeone"), role: roleLabel });
+  }
+  if (ev.kind === "board_updated") return t("wsActSentence_board_updated", { target: ev.title });
+  if (ev.kind === "doc_updated") return t("wsActSentence_doc_updated", { target: ev.title });
+  if (ev.kind === "package") return t("wsActSentence_package", { target: ev.title });
+  return ev.title;
+}
 
 function ActivityPanel({ events, now }: { events: WorkspaceHome["activity"]; now: Date }) {
   const { t, lang } = useT();
@@ -413,6 +437,7 @@ function ActivityPanel({ events, now }: { events: WorkspaceHome["activity"]; now
               <div className="day">{dayHeading(g.day, now, t, lang)}</div>
               {g.items.map((ev) => {
                 const k = ACTIVITY[ev.kind];
+                const sentence = activitySentence(t, ev);
                 return (
                   <div className="ev" key={ev.id}>
                     <span className="av sm" style={{ background: avatarColor(ev.kind) }} aria-hidden="true">
@@ -421,10 +446,10 @@ function ActivityPanel({ events, now }: { events: WorkspaceHome["activity"]; now
                     <div>
                       {ev.href ? (
                         <Link href={ev.href} style={{ color: "inherit" }}>
-                          <strong>{ev.title}</strong>
+                          <strong>{sentence}</strong>
                         </Link>
                       ) : (
-                        <strong>{ev.title}</strong>
+                        <strong>{sentence}</strong>
                       )}
                       <div className="t">
                         {k ? t(k.label) : ev.kind} · <time dateTime={ev.at}>{clock(ev.at)}</time>

@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n";
-import { docApi, type Doc } from "@/lib/docs";
+import { docApi, type Doc, type DocTemplateId } from "@/lib/docs";
 import { AppShell } from "./shell/AppShell";
 import { useShell } from "./shell/ShellContext";
 import { canCreate } from "./shell/TopBar";
@@ -17,6 +17,9 @@ function DocListBody({ workspaceId }: { workspaceId: string }) {
   const [docs, setDocs] = useState<Omit<Doc, "content">[] | null>(null);
   const [title, setTitle] = useState("");
   const [bad, setBad] = useState(false);
+  const [template, setTemplate] = useState<DocTemplateId>("blank");
+  const [importing, setImporting] = useState(false);
+  const [importErr, setImportErr] = useState(false);
   useEffect(() => {
     docApi.list(workspaceId).then(setDocs).catch(() => setDocs([]));
   }, [workspaceId]);
@@ -43,8 +46,25 @@ function DocListBody({ workspaceId }: { workspaceId: string }) {
     e.preventDefault();
     const n = title.trim();
     if (n.length < 1 || n.length > 120) return setBad(true);
-    const d = await docApi.create(workspaceId, n);
+    const d = await docApi.create(workspaceId, n, template === "blank" ? undefined : template);
     router.push(`/workspaces/${workspaceId}/docs/${d.id}`);
+  }
+
+  /** .md file -> new doc (the server converts Markdown and picks the first heading as the title). */
+  async function onImport(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    setImportErr(false);
+    try {
+      const markdown = await file.text();
+      const d = await docApi.importMarkdown(workspaceId, markdown);
+      router.push(`/workspaces/${workspaceId}/docs/${d.id}`);
+    } catch {
+      setImportErr(true);
+      setImporting(false);
+    }
   }
   return (
     <>
@@ -69,6 +89,7 @@ function DocListBody({ workspaceId }: { workspaceId: string }) {
           )}
         </section>
         {canCreate(role) && (
+          <div className="create-col">
           <form onSubmit={create} noValidate className="panel" aria-labelledby={`${id}-f`}>
             <h2 id={`${id}-f`}>{t("newDoc")}</h2>
             <label htmlFor={`${id}-t`} className="lbl">
@@ -89,10 +110,39 @@ function DocListBody({ workspaceId }: { workspaceId: string }) {
             <p id={`${id}-e`} role="alert" className="field-err" style={{ minHeight: 18, margin: "4px 0 8px" }}>
               {bad ? t("boardNameShort") : ""}
             </p>
+            <label htmlFor={`${id}-tpl`} className="lbl">
+              {t("docTemplate")}
+            </label>
+            <select id={`${id}-tpl`} className="field" value={template} onChange={(e) => setTemplate(e.target.value as DocTemplateId)} style={{ marginBottom: 14 }}>
+              <option value="blank">{t("docTplBlank")}</option>
+              <option value="prd">{t("docTplPrd")}</option>
+              <option value="spec">{t("docTplSpec")}</option>
+              <option value="meeting">{t("docTplMeeting")}</option>
+            </select>
             <button type="submit" className="btn btn-primary">
               {t("createDoc")}
             </button>
           </form>
+          <section className="panel import-panel" aria-labelledby={`${id}-i`}>
+            <h2 id={`${id}-i`}>{t("importDoc")}</h2>
+            <p>{t("importDocHelp")}</p>
+            <label htmlFor={`${id}-file`} className="sr-only">
+              {t("importDoc")}
+            </label>
+            <input
+              id={`${id}-file`}
+              type="file"
+              accept=".md,.markdown,text/markdown,text/plain"
+              className="field"
+              disabled={importing}
+              aria-describedby={`${id}-ie`}
+              onChange={(e) => void onImport(e)}
+            />
+            <p id={`${id}-ie`} role={importErr ? "alert" : "status"} className={importErr ? "field-err" : "help"} style={{ minHeight: 18, margin: "6px 0 0" }}>
+              {importErr ? t("importFailed") : importing ? t("importBusy") : ""}
+            </p>
+          </section>
+          </div>
         )}
       </div>
     </>

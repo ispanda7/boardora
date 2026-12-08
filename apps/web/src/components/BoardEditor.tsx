@@ -2,16 +2,27 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Collaborator, SocketId } from "@excalidraw/excalidraw/types";
 import { useT } from "@/lib/i18n";
 import { boardApi, type Board, type BoardScene } from "@/lib/boards";
 import { createAutosave, type SaveState } from "@/lib/autosave";
 import { ensureObjectIds, objectIdOf } from "@/lib/object-ids";
 import { apiFetch } from "@/lib/client-fetch";
 import { workspaceApi } from "@/lib/api";
+import { can } from "@/lib/permissions";
+import type { MemberRole } from "@/lib/workspace";
+import { useTheme } from "@/lib/theme";
+import { downloadBlob, downloadText, safeFileBase } from "@/lib/download";
 import { isEmptyScene, templateElements, type BoardTemplateId } from "@/lib/board-templates";
 import { linkedBadgeViewportPos } from "@/lib/viewport-coords";
+import { collabDocName } from "@/lib/collab-ticket";
+import { reconcileElements, type ReconcilableElement } from "@/lib/collab-reconcile";
+import { useCollab } from "@/hooks/useCollab";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { HistoryPanel } from "./HistoryPanel";
+import { ToolMenu } from "./ToolMenu";
 import { LinkPicker } from "./LinkPicker";
+import { PresenceAvatars } from "./PresenceAvatars";
 import { SaveIndicator } from "./SaveIndicator";
 import type { CanvasApi, ViewportInfo } from "./ExcalidrawCanvas";
 import type { Target } from "@/lib/references";
@@ -23,11 +34,6 @@ const Canvas = dynamic(() => import("./ExcalidrawCanvas"), {
 
 type ToolId = "selection" | "hand" | "sticky" | "rectangle" | "ellipse" | "diamond" | "arrow" | "text" | "freedraw" | "image" | "frame";
 type PanelTab = "frames" | "layers" | "reqs";
-
-function initials(email: string) {
-  const local = email.split("@")[0] || "?";
-  return local.slice(0, 2).toUpperCase();
-}
 
 function layerLabel(el: Record<string, unknown>): string {
   const t = String(el.type ?? "object");
@@ -68,6 +74,9 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
   const [board, setBoard] = useState<Board | null | undefined>(undefined);
   const [wsName, setWsName] = useState("");
   const [meEmail, setMeEmail] = useState("");
+  const [role, setRole] = useState<MemberRole | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [flash, setFlash] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [state, setState] = useState<SaveState>("saved");
   const [conflict, setConflict] = useState(false);
   const [jump, setJump] = useState("");
@@ -103,18 +112,108 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
   const save = useRef<ReturnType<typeof createAutosave<BoardScene>> | null>(null);
   const nameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveChain = useRef(Promise.resolve());
-  const dark = false;
+  const suppressY = useRef(false);
+  const writingY = useRef(false);
+  const { theme } = useTheme();
+  const dark = theme === "dark";
+  const collab = useCollab(collabDocName("board", boardId));
+  const collabActive = collab.ready && !collab.error;
 
   useEffect(() => {
     setFocusId(new URLSearchParams(location.search).get("focus"));
   }, []);
 
   useEffect(() => {
-    workspaceApi.get(workspaceId).then((w) => w && setWsName(w.name));
+    workspaceApi.get(workspaceId).then((w) => {
+      if (!w) return;
+      setWsName(w.name);
+      setRole(w.my_role);
+    });
     workspaceApi.me().then((m) => m && setMeEmail(m.email));
   }, [workspaceId]);
 
+  const pushSceneToY = useCallback(
+    (s: BoardScene) => {
+      if (!collabActive || !collab.ydoc || collab.readOnly) return;
+      const yElements = collab.ydoc.getMap<string>("elements");
+      writingY.current = true;
+      collab.ydoc.transact(() => {
+        const seen = new Set<string>();
+        for (const el of s.elements as ReconcilableElement[]) {
+          if (!el?.id) continue;
+          const id = String(el.id);
+          seen.add(id);
+          const prevRaw = yElements.get(id);
+          let prev: ReconcilableElement | undefined;
+          try {
+            prev = prevRaw ? (JSON.parse(prevRaw) as ReconcilableElement) : undefined;
+          } catch {
+            prev = undefined;
+          }
+          if (!prev || (el.version ?? 0) > (prev.version ?? 0) || ((el.version ?? 0) === (prev.version ?? 0) && (el.versionNonce ?? 0) >= (prev.versionNonce ?? 0))) {
+            yElements.set(id, JSON.stringify(el));
+          }
+        }
+        // Soft-delete removals are carried as isDeleted on elements; keep map keys.
+        void seen;
+      });
+      writingY.current = false;
+    },
+    [collabActive, collab.ydoc, collab.readOnly],
+  );
+
+  useEffect(() => {
+    if (!collabActive || !collab.ydoc || !collab.provider || !board || collab.readOnly) return;
+    const seed = () => {
+      const yElements = collab.ydoc!.getMap<string>("elements");
+      if (yElements.size > 0) return;
+      pushSceneToY(board.scene);
+    };
+    if (collab.provider.isSynced) seed();
+    else collab.provider.on("synced", seed);
+    return () => {
+      collab.provider?.off("synced", seed);
+    };
+  }, [collabActive, collab.ydoc, collab.provider, collab.readOnly, board, pushSceneToY]);
+
+  useEffect(() => {
+    if (!collabActive || !collab.ydoc) return;
+    const yElements = collab.ydoc.getMap<string>("elements");
+    const applyRemote = () => {
+      if (writingY.current) return;
+      const remote: ReconcilableElement[] = [];
+      yElements.forEach((raw) => {
+        try {
+          const el = JSON.parse(raw) as ReconcilableElement;
+          if (el?.id) remote.push(el);
+        } catch {
+          /* skip */
+        }
+      });
+      const local = (apiRef.current?.getSceneElementsIncludingDeleted() ?? sceneRef.current?.elements ?? []) as ReconcilableElement[];
+      const merged = reconcileElements(local, remote);
+      const scene: BoardScene = {
+        elements: ensureObjectIds(merged as never) as never,
+        appState: { viewBackgroundColor: "transparent" },
+      };
+      sceneRef.current = scene;
+      setElements(scene.elements as Record<string, unknown>[]);
+      const api = apiRef.current;
+      if (api) {
+        suppressY.current = true;
+        api.updateScene({ elements: scene.elements as never });
+        void Promise.resolve().then(() => {
+          suppressY.current = false;
+        });
+      }
+    };
+    yElements.observe(applyRemote);
+    if (yElements.size) applyRemote();
+    return () => yElements.unobserve(applyRemote);
+  }, [collabActive, collab.ydoc]);
+
   async function onScene(s: BoardScene) {
+    if (suppressY.current) return;
     sceneRef.current = s;
     setElements(s.elements as Record<string, unknown>[]);
     if (!emptyDismissed && !isEmptyScene(s.elements as { isDeleted?: boolean }[])) setShowEmpty(false);
@@ -134,8 +233,32 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
         /* ignore and save */
       }
     }
+    if (collabActive) {
+      pushSceneToY(s);
+      return;
+    }
     save.current?.change(s);
   }
+
+  const collaborators = useMemo(() => {
+    const map = new Map<SocketId, Collaborator>();
+    for (const p of collab.peers) {
+      if (p.userId && collab.ticket?.user.id && p.userId === collab.ticket.user.id && p.clientId === (collab.provider?.awareness?.clientID ?? -1)) {
+        continue;
+      }
+      const selectedElementIds: Record<string, true> = {};
+      for (const id of p.selectedElementIds ?? []) selectedElementIds[id] = true;
+      map.set(String(p.clientId) as SocketId, {
+        username: p.name,
+        avatarUrl: undefined,
+        color: { background: p.color, stroke: p.color },
+        pointer: p.pointer ? { x: p.pointer.x, y: p.pointer.y, tool: "pointer" } : undefined,
+        selectedElementIds,
+        id: p.userId,
+      });
+    }
+    return map;
+  }, [collab.peers, collab.ticket, collab.provider]);
 
   useEffect(() => {
     boardApi.get(boardId).then((b) => {
@@ -162,10 +285,25 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
         name: fields.name,
       });
       if ("conflict" in r) {
-        setConflict(true);
-        throw new Error("conflict");
+        // Collab may have advanced the revision; refresh and retry once for name-only.
+        revision.current = r.revision;
+        if (fields.scene === undefined && fields.name !== undefined) {
+          const again = await boardApi.save(boardId, {
+            base_revision: revision.current,
+            name: fields.name,
+          });
+          if ("conflict" in again) {
+            setConflict(true);
+            throw new Error("conflict");
+          }
+          revision.current = again.revision;
+        } else {
+          setConflict(true);
+          throw new Error("conflict");
+        }
+      } else {
+        revision.current = r.revision;
       }
-      revision.current = r.revision;
       if (fields.name !== undefined) {
         setBoard((cur) => (cur ? { ...cur, name: fields.name! } : cur));
       }
@@ -181,6 +319,7 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
       onState: setState,
       save: async (scene) => {
         sceneRef.current = scene;
+        if (collabActive) return;
         await persist({ scene, name: nameRef.current });
       },
     });
@@ -194,9 +333,10 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
       if (nameTimer.current) clearTimeout(nameTimer.current);
       void a.flush().finally(() => a.dispose());
     };
-  }, [boardId, persist]);
+  }, [boardId, persist, collabActive]);
 
   function onNameChange(next: string) {
+    if (collab.readOnly) return;
     setName(next);
     nameRef.current = next;
     setState("dirty");
@@ -205,7 +345,10 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
       void (async () => {
         try {
           setState("saving");
-          await persist({ name: next.trim() || nameRef.current, scene: sceneRef.current ?? undefined });
+          await persist({
+            name: next.trim() || nameRef.current,
+            scene: collabActive ? undefined : sceneRef.current ?? undefined,
+          });
           setState("saved");
         } catch {
           setState("error");
@@ -261,7 +404,9 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
         return;
       }
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement)?.isContentEditable) return;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement)?.isContentEditable) return;
+      // Typing in menus / the history panel must not switch drawing tools.
+      if ((e.target as HTMLElement)?.closest?.("[data-history-panel], [role='menu'], dialog")) return;
       if (e.code === "Space" && !e.repeat) {
         // Excalidraw pans on Space natively
         return;
@@ -423,6 +568,45 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
     setMenu(null);
   }
 
+  function say(kind: "ok" | "err", text: string) {
+    setFlash({ kind, text });
+    setTimeout(() => setFlash((f) => (f && f.text === text ? null : f)), 4000);
+  }
+
+  /** PNG / SVG go through Excalidraw's exporters (loaded on demand); .excalidraw is the plain scene JSON. */
+  async function exportBoard(format: "png" | "svg" | "excalidraw") {
+    const api = apiRef.current;
+    const els = api?.getSceneElements() ?? [];
+    if (!api || els.length === 0) return say("err", t("exportEmpty"));
+    const base = safeFileBase(nameRef.current || name, "board");
+    try {
+      const files = api.getFiles();
+      if (format === "excalidraw") {
+        const payload = {
+          type: "excalidraw",
+          version: 2,
+          source: location.origin,
+          elements: els,
+          appState: { viewBackgroundColor: "#ffffff", gridSize: null },
+          files,
+        };
+        downloadText(JSON.stringify(payload, null, 2), `${base}.excalidraw`, "application/json");
+        return;
+      }
+      const lib = await import("@excalidraw/excalidraw");
+      const appState = { ...api.getAppState(), exportBackground: true, viewBackgroundColor: "#ffffff", exportWithDarkMode: false };
+      if (format === "png") {
+        const blob = await lib.exportToBlob({ elements: els, appState, files, mimeType: "image/png", exportPadding: 24 });
+        downloadBlob(blob, `${base}.png`);
+      } else {
+        const svg = await lib.exportToSvg({ elements: els, appState, files, exportPadding: 24 });
+        downloadText(new XMLSerializer().serializeToString(svg), `${base}.svg`, "image/svg+xml");
+      }
+    } catch {
+      say("err", t("exportFailed"));
+    }
+  }
+
   if (board === undefined) return <p className="p-6 text-muted">{t("loadingBoard")}</p>;
   if (board === null)
     return (
@@ -479,21 +663,54 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
             void (async () => {
               try {
                 setState("saving");
-                await persist({ name: trimmed, scene: sceneRef.current ?? undefined });
+                await persist({
+                  name: trimmed,
+                  scene: collabActive ? undefined : sceneRef.current ?? undefined,
+                });
                 setState("saved");
               } catch {
                 setState("error");
               }
             })();
           }}
+          readOnly={collab.readOnly}
         />
-        <SaveIndicator state={state} compact onRetry={() => save.current?.retry()} onSaveNow={() => save.current?.flush()} />
+        <SaveIndicator
+          state={state}
+          compact
+          liveState={collab.error ? null : collab.liveState}
+          onRetry={() => save.current?.retry()}
+          onSaveNow={() => save.current?.flush()}
+        />
         <span className="tool-spacer" />
-        <div className="tool-avatars" aria-label={t("toolCollaborators")}>
-          <span title={meEmail || t("toolYou")}>{initials(meEmail || "you")}</span>
-          <span title="Mali">MA</span>
-          <span title="Som">SO</span>
-        </div>
+        <PresenceAvatars peers={collab.peers} fallbackEmail={meEmail} />
+        <button
+          type="button"
+          className="tool-btn"
+          aria-label={t("historyTitle")}
+          aria-expanded={historyOpen}
+          onClick={() => setHistoryOpen((v) => !v)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M3 12a9 9 0 109-9 9 9 0 00-6.7 3L3 8" />
+            <path d="M3 3v5h5M12 7v5l3 2" />
+          </svg>
+          <span className="tool-btn-share-label">{t("historyTitle")}</span>
+        </button>
+        <ToolMenu
+          label={t("exportMenu")}
+          compactLabel
+          icon={
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+            </svg>
+          }
+          items={[
+            { key: "png", label: t("exportPng"), onSelect: () => exportBoard("png") },
+            { key: "svg", label: t("exportSvg"), onSelect: () => exportBoard("svg") },
+            { key: "excalidraw", label: t("exportExcalidraw"), onSelect: () => exportBoard("excalidraw") },
+          ]}
+        />
         <Link href={`/workspaces/${workspaceId}/auth`} className="tool-btn" title={t("share")}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="18" cy="5" r="3" />
@@ -524,6 +741,21 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
             {t("reload")}
           </button>
         </div>
+      )}
+
+      {flash && (
+        <p role={flash.kind === "err" ? "alert" : "status"} className={`tool-flash ${flash.kind}`}>
+          {flash.text}
+        </p>
+      )}
+
+      {historyOpen && (
+        <HistoryPanel
+          kind="board"
+          resourceId={boardId}
+          canEdit={!collab.readOnly && (role ? can(role, "edit") : true)}
+          onClose={() => setHistoryOpen(false)}
+        />
       )}
 
       <div className="tool-stage">
@@ -590,7 +822,7 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
           </div>
         </aside>
 
-        <main
+        <div
           className={`tool-canvas-wrap${selected.length ? " has-props" : ""}`}
           data-testid="canvas"
           onContextMenu={(e) => {
@@ -608,13 +840,27 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
             initial={board.scene}
             dark={dark}
             focusId={focusId}
+            viewMode={collab.readOnly}
+            isCollaborating={collabActive}
+            collaborators={collaborators}
             onJump={(f) => setJump(f ? t("jumpedTo") : t("jumpMissing"))}
             onScene={onScene}
             onApi={(api) => {
               apiRef.current = api;
+              (window as unknown as { __boardoraExcalidraw?: CanvasApi | null }).__boardoraExcalidraw = api;
+            }}
+            onPointerUpdate={(payload) => {
+              if (!collab.provider || collab.readOnly) return;
+              collab.provider.setAwarenessField("pointer", {
+                x: payload.pointer.x,
+                y: payload.pointer.y,
+              });
             }}
             onSelectionChange={(ids) => {
               setSelectedIds((prev) => (prev.length === ids.length && prev.every((id, i) => id === ids[i]) ? prev : ids));
+              if (collab.provider && !collab.readOnly) {
+                collab.provider.setAwarenessField("selectedElementIds", ids);
+              }
             }}
             onViewport={(v) => {
               setViewport((prev) => {
@@ -727,6 +973,9 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
               <button type="button" className="tool-link-row w-full" onClick={() => setPicker(true)}>
                 {linkLabel || (selected[0] as { customData?: { ref_label?: string } })?.customData?.ref_label || t("toolPickLink")}
               </button>
+              {selected.length === 1 && String((selected[0] as { backgroundColor?: string }).backgroundColor || "").toUpperCase() === "#FFD23F" ? (
+                <p className="tool-props-hint">{t("toolNoteDocHint")}</p>
+              ) : null}
               <div className="grp" style={{ marginTop: 8 }}>
                 <button type="button" className="tool-btn" style={{ flex: 1 }} onClick={lockSelected}>
                   {t("toolLock")}
@@ -830,10 +1079,10 @@ export function BoardEditor({ workspaceId, boardId }: { workspaceId: string; boa
               </div>
             </div>
           )}
-        </main>
+        </div>
       </div>
 
-      <LinkPicker open={picker} workspaceId={workspaceId} onClose={() => setPicker(false)} onPick={onPickLink} />
+      <LinkPicker open={picker} workspaceId={workspaceId} hint={t("pickerNoteDocHint")} onClose={() => setPicker(false)} onPick={onPickLink} />
       <ConfirmDialog
         open={!!warnDelete}
         title={t("incomingWarn")}

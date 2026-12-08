@@ -1,16 +1,52 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
-import { useT } from "@/lib/i18n";
-import { fetchHome } from "@/lib/shell-data";
-import type { AttentionItem } from "@/lib/home-derive";
+import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useT, type Key } from "@/lib/i18n";
+import { workspaceApi, type NotificationItem } from "@/lib/api";
 import { CAPS, can } from "@/lib/permissions";
 import type { MemberRole } from "@/lib/workspace";
 import { IconBell, IconBoards, IconChevronDown, IconDocs, IconHelp, IconMenu, IconPlus, IconSearch } from "./icons";
 import { currentLabelKey, workspaceBase } from "./nav";
 import { Popover, type Placement } from "./Popover";
 import { useShell, type ShellCrumb } from "./ShellContext";
+
+type TFn = (k: Key, vars?: Record<string, string | number>) => string;
+
+/** Localised one-line title from kind + payload (see lib/server/notifications.ts for the payload shapes). */
+function notifTitle(t: TFn, n: NotificationItem): string {
+  const p = n.payload || {};
+  const str = (k: string) => String(p[k] ?? "");
+  const role = (r: string) => (r in CAPS ? t(`role_${r}` as Key) : r);
+  const status = (s: string) =>
+    s === "succeeded" ? t("wsPkgResultSucceeded") : s === "failed" ? t("wsPkgResultFailed") : s === "pending" ? t("wsPkgResultPending") : s;
+  switch (n.kind) {
+    case "invited":
+      return t("notifInvited", { workspace: str("workspace_name") });
+    case "joined":
+      return t("notifJoined", { email: str("email"), role: role(str("role")) });
+    case "comment":
+      return t("notifComment", { actor: str("actor"), target: str("doc_title") });
+    case "mention":
+      return t("notifMention", { actor: str("actor"), target: str("doc_title") });
+    case "package_ready":
+      return t("notifPackageReady", { label: str("label") });
+    case "package_sent":
+      return t("notifPackageSent", { actor: str("actor"), label: str("label") });
+    case "package_result":
+      return t("notifPackageResult", { label: str("label"), status: status(str("status")) });
+    default:
+      return str("workspace_name") || n.kind;
+  }
+}
+
+/** Where a notification leads: payload.href, a pending invite's join link, else the workspace. */
+function notifHref(n: NotificationItem, fallback: string): string {
+  const p = n.payload || {};
+  if (typeof p.href === "string" && p.href.startsWith("/")) return p.href;
+  if (n.kind === "invited" && typeof p.token === "string" && p.token) return `/join/${encodeURIComponent(p.token)}`;
+  return n.workspace_id ? workspaceBase(n.workspace_id) : fallback;
+}
 
 /** Unknown/loading role keeps creation visible; the server re-checks every write. */
 export function canCreate(role: string | undefined): boolean {
@@ -72,19 +108,68 @@ export function TopBar({ crumbs }: { crumbs?: ShellCrumb[] }) {
     if (/Mac|iPhone|iPad/i.test(navigator.platform)) setModKey("⌘K");
   }, []);
 
-  // Attention items load when the popover opens.
-  const [items, setItems] = useState<AttentionItem[] | null>(null);
-  useEffect(() => {
-    if (!bellOpen || !workspaceId) return;
-    const ctrl = new AbortController();
-    fetchHome(workspaceId, ctrl.signal)
-      .then((h) => setItems(h.attention))
-      .catch(() => {
-        if (!ctrl.signal.aborted) setItems([]);
-      });
-    return () => ctrl.abort();
-  }, [bellOpen, workspaceId]);
+  const [notifs, setNotifs] = useState<NotificationItem[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [notifState, setNotifState] = useState<"loading" | "ok" | "error">("loading");
 
+  const refreshNotifs = useCallback(() => {
+    workspaceApi.notifications
+      .list()
+      .then((r) => {
+        setNotifs(r.items);
+        setUnread(r.unread);
+        setNotifState("ok");
+      })
+      .catch(() => setNotifState("error"));
+  }, []);
+
+  // Prefer SSE; fall back to 30s polling when the stream is unavailable.
+  useEffect(() => {
+    if (mode !== "workspace") return;
+    refreshNotifs();
+    let es: EventSource | null = null;
+    let pollId: number | null = null;
+    let usePoll = false;
+    const startPoll = () => {
+      if (pollId != null) return;
+      usePoll = true;
+      pollId = window.setInterval(refreshNotifs, 30_000);
+    };
+    try {
+      es = new EventSource("/v1/notifications/stream");
+      es.addEventListener("notifications", (ev) => {
+        try {
+          const data = JSON.parse((ev as MessageEvent).data) as { items: NotificationItem[]; unread: number };
+          setNotifs(data.items);
+          setUnread(data.unread);
+          setNotifState("ok");
+        } catch {
+          /* ignore bad frame */
+        }
+      });
+      es.onerror = () => {
+        es?.close();
+        es = null;
+        startPoll();
+      };
+    } catch {
+      startPoll();
+    }
+    // Safety net even while SSE is up (e.g. missed frames).
+    if (!usePoll) pollId = window.setInterval(refreshNotifs, 120_000);
+    return () => {
+      es?.close();
+      if (pollId != null) window.clearInterval(pollId);
+    };
+  }, [mode, refreshNotifs]);
+
+  useEffect(() => {
+    if (bellOpen) refreshNotifs();
+  }, [bellOpen, refreshNotifs]);
+
+  // The notifications API is the source of truth; the home "needs attention" count is only the fallback
+  // while it has not loaded (or failed), so a read notification never leaves a stale dot.
+  const badge = notifState === "ok" ? unread : attentionCount;
   const base = workspaceId ? workspaceBase(workspaceId) : null;
   const here: ShellCrumb[] = crumbs && crumbs.length > 0 ? crumbs : [{ label: t(currentLabelKey(workspaceId, pathname)) }];
   const trail: Array<ShellCrumb & { wide?: boolean }> =
@@ -97,7 +182,10 @@ export function TopBar({ crumbs }: { crumbs?: ShellCrumb[] }) {
       : here;
 
   const showNew = mode === "workspace" && canCreate(sh.role);
-  const bellLabel = attentionCount > 0 ? `${t("wsNotifications")}: ${t("wsAttentionCount", { n: attentionCount })}` : t("wsNotifications");
+  const bellLabel =
+    badge > 0
+      ? `${t("wsNotifications")}: ${notifState === "ok" ? t("notifUnread", { n: badge }) : t("wsAttentionCount", { n: badge })}`
+      : t("wsNotifications");
 
   return (
     <header className="ws-topbar" role="banner">
@@ -192,39 +280,55 @@ export function TopBar({ crumbs }: { crumbs?: ShellCrumb[] }) {
           onClick={() => setBellOpen((v) => !v)}
         >
           <IconBell size={18} />
-          {attentionCount > 0 && <span className="dot" aria-hidden="true" />}
+          {badge > 0 && <span className="dot" aria-hidden="true" />}
         </button>
         <Popover open={bellOpen} onClose={() => setBellOpen(false)} anchorRef={bellRef} role="dialog" label={t("wsNotifications")} placement="bottom-end" className="dropdown">
-          <div style={{ padding: "8px 10px 4px", fontSize: 13 }}>
-            <strong>{t("wsNotifications")}</strong>
-            <p className="muted tiny" style={{ margin: "2px 0 0" }} role="status">
-              {attentionCount > 0 ? t("wsAttentionCount", { n: attentionCount }) : t("wsCaughtUp")}
-            </p>
+          <div style={{ padding: "8px 10px 4px", fontSize: 13, display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+            <div>
+              <strong>{t("wsNotifications")}</strong>
+              <p className="muted tiny" style={{ margin: "2px 0 0" }} role="status">
+                {notifState === "error" ? t("notifLoadFailed") : unread > 0 ? t("notifUnread", { n: unread }) : t("wsCaughtUp")}
+              </p>
+            </div>
+            {unread > 0 && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ fontSize: 12, width: "auto", flexShrink: 0, flexDirection: "row" }}
+                onClick={() => {
+                  void workspaceApi.notifications.markRead({ all: true }).then(refreshNotifs, () => setNotifState("error"));
+                }}
+              >
+                {t("notifMarkAll")}
+              </button>
+            )}
           </div>
-          {(items ?? []).slice(0, 5).map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => {
-                setBellOpen(false);
-                router.push(a.href);
-              }}
-            >
-              <strong style={{ fontSize: 13 }}>{a.title}</strong>
-              <span style={{ fontSize: 12 }}>{a.body}</span>
-            </button>
-          ))}
-          {base && attentionCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setBellOpen(false);
-                router.push(base);
-              }}
-            >
-              <strong style={{ fontSize: 13, color: "var(--sn-primary-text)" }}>{t("wsViewAll")}</strong>
-            </button>
+          {notifState === "ok" && notifs.length === 0 && (
+            <p className="muted tiny" style={{ margin: 0, padding: "8px 10px" }}>
+              {t("notifEmpty")}
+            </p>
           )}
+          {notifs.slice(0, 12).map((n) => {
+            const unreadItem = !n.read_at;
+            return (
+              <button
+                key={n.id}
+                type="button"
+                className={unreadItem ? "notif-item" : "notif-item read"}
+                onClick={() => {
+                  setBellOpen(false);
+                  if (unreadItem) void workspaceApi.notifications.markRead({ ids: [n.id] }).then(refreshNotifs, () => undefined);
+                  router.push(notifHref(n, base ?? "/workspaces"));
+                }}
+              >
+                {unreadItem && <span className="notif-dot" aria-hidden="true" />}
+                <strong style={{ fontSize: 13 }}>
+                  {unreadItem && <span className="sr-only">{t("notifUnread", { n: 1 })}: </span>}
+                  {notifTitle(t, n)}
+                </strong>
+              </button>
+            );
+          })}
         </Popover>
 
         <button

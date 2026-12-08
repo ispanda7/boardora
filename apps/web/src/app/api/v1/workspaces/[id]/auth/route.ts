@@ -6,6 +6,7 @@ import {
   saveAuthMethod,
   setAuthEnabled,
   setSsoRequired,
+  setSsoSignup,
   testAuthMethod,
 } from "@/lib/server/workspaces";
 import type { AuthMethod } from "@/lib/auth-config";
@@ -22,12 +23,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!user) return err(401, "UNAUTHORIZED");
   const { id } = await ctx.params;
   const body = await readJson<{
-    action?: "save" | "test" | "enable" | "sso";
+    action?: "save" | "test" | "enable" | "sso" | "sso_signup";
     method?: AuthMethod;
     client_id?: string;
     secret?: string;
     enabled?: boolean;
     sso_required?: boolean;
+    sso_signup?: boolean;
   }>(req);
   if (!body?.action) return err(400, "BAD_REQUEST");
   if (body.action === "save" && body.method) {
@@ -41,6 +43,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   if (body.action === "sso" && typeof body.sso_required === "boolean") {
     return json(await setSsoRequired(user, id, body.sso_required));
+  }
+  if (body.action === "sso_signup" && typeof body.sso_signup === "boolean") {
+    return json(await setSsoSignup(user, id, body.sso_signup));
   }
   return err(400, "BAD_REQUEST");
 }

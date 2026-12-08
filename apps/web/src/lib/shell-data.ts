@@ -28,7 +28,16 @@ export type WorkspaceHome = {
   attention: AttentionItem[];
   recent: HomeRecent[];
   starred: Array<{ object_type: StarObjectType; object_id: string; created_at: string }>;
-  activity: Array<{ id: string; at: string; kind: string; title: string; href?: string }>;
+  activity: Array<{
+    id: string;
+    at: string;
+    kind: string;
+    title: string;
+    href?: string;
+    actor?: string;
+    role?: string;
+    self?: boolean;
+  }>;
   team: Array<{ email: string; role: string; user_id: string }>;
   checklist: { done: number; total: number; items: Array<{ id: string; done: boolean }> };
   can: { edit: boolean; send: boolean; manage_members: boolean };
@@ -40,6 +49,8 @@ export type SearchResult = {
   title: string;
   href: string;
   subtitle?: string;
+  /** ~80-char body snippet around the match (boards/docs matched by content rather than name). */
+  highlight?: string;
 };
 
 /** Last home payload per workspace, so a page change does not blank the sidebar. */

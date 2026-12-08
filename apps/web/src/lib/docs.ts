@@ -6,6 +6,15 @@ import { docSaveBody, type DocSaveInput } from "./save-body";
 
 export type Doc = { id: string; workspace_id: string; title: string; content: JSONContent; revision: number };
 
+export type DocVersion = { id: string; revision: number; at: string; editor: string };
+export type DocVersionFull = DocVersion & { content: JSONContent };
+export type DocDiff = {
+  added: { id: string; text: string }[];
+  removed: { id: string; text: string }[];
+  changed: { id: string; from: string; to: string }[];
+};
+export type DocTemplateId = "blank" | "prd" | "spec" | "meeting";
+
 export type DocSaveResult = { revision: number } | { conflict: true; revision: number };
 
 export type DocComment = {
@@ -20,7 +29,7 @@ export type DocComment = {
 
 export interface DocApi {
   list(workspaceId: string): Promise<Omit<Doc, "content">[]>;
-  create(workspaceId: string, title: string): Promise<Doc>;
+  create(workspaceId: string, title: string, template?: DocTemplateId): Promise<Doc>;
   get(id: string): Promise<Doc | null>;
   save(id: string, input: DocSaveInput): Promise<DocSaveResult>;
   uploadImage(workspaceId: string, file: File): Promise<{ url: string } | { problem: ImageProblem }>;
@@ -28,11 +37,20 @@ export interface DocApi {
   createComment(docId: string, body: string): Promise<DocComment>;
   resolveComment(docId: string, commentId: string): Promise<DocComment>;
   deleteComment(docId: string, commentId: string): Promise<void>;
+  /** Newest first. */
+  listVersions(id: string): Promise<DocVersion[]>;
+  getVersion(id: string, versionId: string): Promise<DocVersionFull>;
+  /** Saves the old content as a NEW revision. Rejects with ApiError (409 conflict, 403 FORBIDDEN). */
+  restoreVersion(id: string, versionId: string): Promise<{ revision: number }>;
+  /** `a` older, `b` newer; either may be "current". */
+  diffVersions(id: string, a: string, b: string): Promise<DocDiff>;
+  importMarkdown(workspaceId: string, markdown: string, title?: string): Promise<Doc>;
 }
 
 export const docApi: DocApi = {
   list: (w) => apiFetch(`/v1/workspaces/${w}/docs`),
-  create: (w, title) => apiFetch(`/v1/workspaces/${w}/docs`, { method: "POST", body: JSON.stringify({ title }) }),
+  create: (w, title, template) =>
+    apiFetch(`/v1/workspaces/${w}/docs`, { method: "POST", body: JSON.stringify({ title, ...(template ? { template } : {}) }) }),
   async get(id) {
     try {
       return await apiFetch<Doc>(`/v1/docs/${id}`);
@@ -68,4 +86,11 @@ export const docApi: DocApi = {
     apiFetch(`/v1/docs/${docId}/comments/${commentId}/resolve`, { method: "POST", body: "{}" }),
   deleteComment: (docId, commentId) =>
     apiFetch(`/v1/docs/${docId}/comments/${commentId}`, { method: "DELETE" }),
+  listVersions: (id) => apiFetch(`/v1/docs/${id}/versions`),
+  getVersion: (id, vid) => apiFetch(`/v1/docs/${id}/versions/${vid}`),
+  restoreVersion: (id, vid) => apiFetch(`/v1/docs/${id}/versions/${vid}/restore`, { method: "POST", body: "{}" }),
+  diffVersions: (id, a, b) =>
+    apiFetch(`/v1/docs/${id}/versions/diff?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
+  importMarkdown: (w, markdown, title) =>
+    apiFetch(`/v1/workspaces/${w}/docs/import`, { method: "POST", body: JSON.stringify({ markdown, ...(title ? { title } : {}) }) }),
 };

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useT } from "@/lib/i18n";
 import { workspaceApi, type Workspace } from "@/lib/api";
 import { ApiError } from "@/lib/client-fetch";
@@ -81,7 +81,7 @@ function WorkspaceCard({ w }: { w: Workspace }) {
           {workspaceMonogram(w.name)}
         </span>
         <div>
-          <h2>{w.name}</h2>
+          <strong>{w.name}</strong>
           <RoleChip role={w.my_role} style={{ marginTop: 4 }} />
         </div>
       </div>
@@ -92,10 +92,13 @@ function WorkspaceCard({ w }: { w: Workspace }) {
   );
 }
 
-export default function WorkspacesPage() {
+function WorkspacesPageInner() {
   const { t } = useT();
+  const search = useSearchParams();
   const [list, setList] = useState<Workspace[]>([]);
   const [status, setStatus] = useState<Status>("loading");
+  // Dev-only: ?empty=1 forces the empty hero for screenshots/capture.
+  const forceEmpty = search.get("empty") === "1" && process.env.NODE_ENV !== "production";
 
   const load = useCallback(() => {
     setStatus("loading");
@@ -103,19 +106,20 @@ export default function WorkspacesPage() {
       .list()
       .then((rows) => {
         setList(rows);
-        setStatus(rows.length ? "ok" : "empty");
+        setStatus(forceEmpty ? "empty" : rows.length ? "ok" : "empty");
       })
       .catch((e) => {
         if (e instanceof ApiError && e.status === 401) setStatus("auth");
         else setStatus("error");
       });
-  }, []);
+  }, [forceEmpty]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const shellWorkspaces = useMemo(() => list.map((w) => ({ id: w.id, name: w.name, role: w.my_role })), [list]);
+  const showEmpty = status === "empty" || forceEmpty;
 
   return (
     <AppShell mode="list" workspaces={shellWorkspaces}>
@@ -133,7 +137,7 @@ export default function WorkspacesPage() {
         </div>
       ) : (
         <>
-          {status === "empty" ? (
+          {showEmpty ? (
             <div className="empty-hero">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="mark" src="/brand/boardora-mark.svg" alt="" />
@@ -195,5 +199,13 @@ export default function WorkspacesPage() {
         </>
       )}
     </AppShell>
+  );
+}
+
+export default function WorkspacesPage() {
+  return (
+    <Suspense fallback={null}>
+      <WorkspacesPageInner />
+    </Suspense>
   );
 }

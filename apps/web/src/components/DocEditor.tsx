@@ -4,7 +4,15 @@ import { useSearchParams } from "next/navigation";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { Table } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
+import type { HocuspocusProvider } from "@hocuspocus/provider";
+import type * as Y from "yjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT, type Key } from "@/lib/i18n";
 import { docApi, type Doc, type DocComment } from "@/lib/docs";
@@ -12,11 +20,20 @@ import { createAutosave, type SaveState } from "@/lib/autosave";
 import { checkImage, defaultAlt, imageFilesOf } from "@/lib/image-upload";
 import { safeHref } from "@/lib/links";
 import { workspaceApi } from "@/lib/api";
+import { can } from "@/lib/permissions";
+import type { MemberRole } from "@/lib/workspace";
+import { downloadUrl } from "@/lib/download";
 import { refApi } from "@/lib/refs-api";
 import { extractOutline, extractRequirementBlocks } from "@/lib/doc-outline";
+import { collabDocName } from "@/lib/collab-ticket";
+import { useCollab } from "@/hooks/useCollab";
+import type { CollabLiveState, CollabPeer } from "@/lib/collab-client";
 import { BlockIds, jumpToBlock } from "./tiptap/blockIds";
 import { Reference } from "./tiptap/reference";
+import { HistoryPanel } from "./HistoryPanel";
 import { LinkPicker } from "./LinkPicker";
+import { ToolMenu } from "./ToolMenu";
+import { PresenceAvatars } from "./PresenceAvatars";
 import { SaveIndicator } from "./SaveIndicator";
 
 function relativeTime(iso: string, t: (k: Key, v?: Record<string, string | number>) => string): string {
@@ -68,6 +85,28 @@ function FormatBar({
           </button>
         );
       })}
+      <button
+        type="button"
+        title={t("tbTableInsert")}
+        aria-label={`▦ ${t("tbTableInsert")}`}
+        className={editor.isActive("table") ? "on" : ""}
+        onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+      >
+        ▦
+      </button>
+      {editor.isActive("table") ? (
+        <>
+          <button type="button" title={t("tbTableAddRow")} aria-label={`+R ${t("tbTableAddRow")}`} onClick={() => editor.chain().focus().addRowAfter().run()}>
+            +R
+          </button>
+          <button type="button" title={t("tbTableAddCol")} aria-label={`+C ${t("tbTableAddCol")}`} onClick={() => editor.chain().focus().addColumnAfter().run()}>
+            +C
+          </button>
+          <button type="button" title={t("tbTableDelete")} aria-label={`×▦ ${t("tbTableDelete")}`} onClick={() => editor.chain().focus().deleteTable().run()}>
+            ×▦
+          </button>
+        </>
+      ) : null}
       <button type="button" title={t("tbLink")} aria-label={t("tbLink")} className={editor.isActive("link") ? " on" : ""} onClick={onLink}>
         {t("tbLink")}
       </button>
@@ -86,10 +125,6 @@ function FormatBar({
   );
 }
 
-function initials(email: string) {
-  return (email.split("@")[0] || "?").slice(0, 2).toUpperCase();
-}
-
 export function DocEditor({ workspaceId, docId }: { workspaceId: string; docId: string }) {
   const { t } = useT();
   const [doc, setDoc] = useState<Doc | null | undefined>(undefined);
@@ -105,10 +140,49 @@ export function DocEditor({ workspaceId, docId }: { workspaceId: string; docId: 
         </Link>
       </div>
     );
-  return <Loaded workspaceId={workspaceId} doc={doc} />;
+  return <DocCollabGate workspaceId={workspaceId} doc={doc} />;
 }
 
-function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
+function DocCollabGate({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
+  const { t } = useT();
+  const collab = useCollab(collabDocName("doc", doc.id));
+  if (!collab.ready && !collab.error) return <p className="p-6 text-muted">{t("loadingDoc")}</p>;
+  return (
+    <Loaded
+      workspaceId={workspaceId}
+      doc={doc}
+      ydoc={collab.ydoc}
+      provider={collab.provider}
+      liveState={collab.error ? null : collab.liveState}
+      peers={collab.peers}
+      collabUser={collab.ticket?.user ?? null}
+      readOnly={collab.readOnly}
+      collabFallback={!collab.ready}
+    />
+  );
+}
+
+function Loaded({
+  workspaceId,
+  doc,
+  ydoc,
+  provider,
+  liveState,
+  peers,
+  collabUser,
+  readOnly,
+  collabFallback,
+}: {
+  workspaceId: string;
+  doc: Doc;
+  ydoc: Y.Doc | null;
+  provider: HocuspocusProvider | null;
+  liveState: CollabLiveState | null;
+  peers: CollabPeer[];
+  collabUser: { name: string; color: string; email?: string } | null;
+  readOnly: boolean;
+  collabFallback: boolean;
+}) {
   const { t, lang, setLang } = useT();
   const [state, setState] = useState<SaveState>("saved");
   const [msg, setMsg] = useState("");
@@ -116,6 +190,8 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
   const [title, setTitle] = useState(doc.title);
   const [wsName, setWsName] = useState("");
   const [meEmail, setMeEmail] = useState("");
+  const [role, setRole] = useState<MemberRole | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [picker, setPicker] = useState(false);
   const [slash, setSlash] = useState<{ top: number; left: number } | null>(null);
   const [json, setJson] = useState<JSONContent>(doc.content);
@@ -134,9 +210,15 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
   const editorRef = useRef<Editor | null>(null);
   const paperRef = useRef<HTMLElement>(null);
   const commentsRef = useRef<HTMLElement>(null);
+  const seeded = useRef(false);
+  const collabActive = !collabFallback && !!ydoc && !!provider;
 
   useEffect(() => {
-    workspaceApi.get(workspaceId).then((w) => w && setWsName(w.name));
+    workspaceApi.get(workspaceId).then((w) => {
+      if (!w) return;
+      setWsName(w.name);
+      setRole(w.my_role);
+    });
     workspaceApi.me().then((m) => m && setMeEmail(m.email));
   }, [workspaceId]);
 
@@ -152,10 +234,24 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
         title: fields.title,
       });
       if ("conflict" in r) {
-        setConflict(true);
-        throw new Error("conflict");
+        revision.current = r.revision;
+        if (fields.content === undefined && fields.title !== undefined) {
+          const again = await docApi.save(doc.id, {
+            base_revision: revision.current,
+            title: fields.title,
+          });
+          if ("conflict" in again) {
+            setConflict(true);
+            throw new Error("conflict");
+          }
+          revision.current = again.revision;
+        } else {
+          setConflict(true);
+          throw new Error("conflict");
+        }
+      } else {
+        revision.current = r.revision;
       }
-      revision.current = r.revision;
     };
     const next = saveChain.current.then(run, run);
     saveChain.current = next.catch(() => {});
@@ -163,10 +259,12 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
   }, [doc.id]);
 
   useEffect(() => {
+    // Content snapshots come from the collab server when live; REST autosave remains for title / fallback.
     const a = createAutosave<JSONContent>({
       onState: setState,
       save: async (c) => {
         contentRef.current = c;
+        if (collabActive) return;
         await persist({ content: c, title: titleRef.current });
       },
     });
@@ -180,7 +278,7 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
       if (titleTimer.current) clearTimeout(titleTimer.current);
       void a.flush().finally(() => a.dispose());
     };
-  }, [doc.id, persist]);
+  }, [doc.id, persist, collabActive]);
 
   function onTitleChange(next: string) {
     setTitle(next);
@@ -191,7 +289,10 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
       void (async () => {
         try {
           setState("saving");
-          await persist({ title: next.trim() || titleRef.current, content: contentRef.current });
+          await persist({
+            title: next.trim() || titleRef.current,
+            content: collabActive ? undefined : contentRef.current,
+          });
           setState("saved");
         } catch {
           setState("error");
@@ -206,8 +307,12 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
     setCommentBusy(true);
     try {
       const c = await docApi.createComment(doc.id, body);
-      setComments((prev) => [...prev, c]);
+      setComments((prev) => (prev.some((x) => x.id === c.id) ? prev : [...prev, c]));
       setDraft("");
+      // Keep the new comment in view inside the scrollable comments rail.
+      requestAnimationFrame(() => {
+        commentsRef.current?.querySelector(".tool-comment:last-of-type")?.scrollIntoView({ block: "nearest" });
+      });
     } catch {
       setMsg(t("errorBody"));
     } finally {
@@ -245,57 +350,118 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
     [t, workspaceId],
   );
 
-  const editor = useEditor({
-    immediatelyRender: false,
-    shouldRerenderOnTransaction: true,
-    extensions: [
-      StarterKit.configure({ link: { openOnClick: false, protocols: ["http", "https"], autolink: true } }),
-      Image,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      BlockIds,
-      Reference.configure({ workspaceId }),
-    ],
-    content: doc.content,
-    editorProps: {
-      attributes: { "aria-label": t("editorLabel"), role: "textbox", "aria-multiline": "true", class: "prose-doc outline-none" },
-      handlePaste: (_v, ev) => {
-        const files = imageFilesOf(ev.clipboardData?.files);
-        if (!files.length || !editorRef.current) return false;
-        ev.preventDefault();
-        void insertImages(editorRef.current, files);
-        return true;
+  const editor = useEditor(
+    {
+      immediatelyRender: false,
+      shouldRerenderOnTransaction: true,
+      editable: !readOnly,
+      extensions: [
+        StarterKit.configure({
+          link: { openOnClick: false, protocols: ["http", "https"], autolink: true },
+          undoRedo: collabActive ? false : undefined,
+        }),
+        Image,
+        TaskList,
+        TaskItem.configure({ nested: true }),
+        Table.configure({ resizable: false }),
+        TableRow,
+        TableCell,
+        TableHeader,
+        BlockIds,
+        Reference.configure({ workspaceId }),
+        ...(collabActive && ydoc
+          ? [
+              Collaboration.configure({ document: ydoc }),
+              ...(provider
+                ? [
+                    CollaborationCaret.configure({
+                      provider,
+                      user: {
+                        name: collabUser?.name || meEmail || "You",
+                        color: collabUser?.color || "#0050B0",
+                      },
+                    }),
+                  ]
+                : []),
+            ]
+          : []),
+      ],
+      content: collabActive ? undefined : doc.content,
+      editorProps: {
+        attributes: {
+          "aria-label": t("editorLabel"),
+          role: "textbox",
+          "aria-multiline": "true",
+          class: "prose-doc outline-none",
+          "data-collab": collabActive ? "1" : "0",
+          "data-readonly": readOnly ? "1" : "0",
+        },
+        handlePaste: (_v, ev) => {
+          if (readOnly) return true;
+          const files = imageFilesOf(ev.clipboardData?.files);
+          if (!files.length || !editorRef.current) return false;
+          ev.preventDefault();
+          void insertImages(editorRef.current, files);
+          return true;
+        },
+        handleDrop: (_v, ev) => {
+          if (readOnly) return true;
+          const files = imageFilesOf((ev as DragEvent).dataTransfer?.files);
+          if (!files.length || !editorRef.current) return false;
+          ev.preventDefault();
+          void insertImages(editorRef.current, files);
+          return true;
+        },
+        handleKeyDown: (_v, ev) => {
+          if (readOnly) return false;
+          if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey) {
+            requestAnimationFrame(() => {
+              const sel = window.getSelection();
+              const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+              const paper = paperRef.current?.getBoundingClientRect();
+              if (rect && paper) setSlash({ top: rect.bottom - paper.top + 8, left: Math.min(rect.left - paper.left, paper.width - 280) });
+              else setSlash({ top: 80, left: 40 });
+            });
+          }
+          if (ev.key === "Escape") setSlash(null);
+          return false;
+        },
       },
-      handleDrop: (_v, ev) => {
-        const files = imageFilesOf((ev as DragEvent).dataTransfer?.files);
-        if (!files.length || !editorRef.current) return false;
-        ev.preventDefault();
-        void insertImages(editorRef.current, files);
-        return true;
-      },
-      handleKeyDown: (_v, ev) => {
-        if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey) {
-          // defer so the slash character is already in the doc
-          requestAnimationFrame(() => {
-            const sel = window.getSelection();
-            const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
-            const paper = paperRef.current?.getBoundingClientRect();
-            if (rect && paper) setSlash({ top: rect.bottom - paper.top + 8, left: Math.min(rect.left - paper.left, paper.width - 280) });
-            else setSlash({ top: 80, left: 40 });
-          });
-        }
-        if (ev.key === "Escape") setSlash(null);
-        return false;
+      onUpdate: ({ editor: e }) => {
+        const j = e.getJSON();
+        setJson(j);
+        contentRef.current = j;
+        if (!collabActive) save.current?.change(j);
+        const text = e.state.doc.textBetween(Math.max(0, e.state.selection.from - 1), e.state.selection.from, "");
+        if (text !== "/") setSlash(null);
       },
     },
-    onUpdate: ({ editor: e }) => {
-      const j = e.getJSON();
-      setJson(j);
-      save.current?.change(j);
-      const text = e.state.doc.textBetween(Math.max(0, e.state.selection.from - 1), e.state.selection.from, "");
-      if (text !== "/") setSlash(null);
-    },
-  });
+    [collabActive, ydoc, provider, readOnly, workspaceId],
+  );
+
+  useEffect(() => {
+    if (!editor || !collabActive || !provider || seeded.current) return;
+    const seed = () => {
+      if (seeded.current || editor.isDestroyed) return;
+      if (!editor.isEmpty) {
+        seeded.current = true;
+        setJson(editor.getJSON());
+        return;
+      }
+      editor.commands.setContent(doc.content);
+      seeded.current = true;
+      setJson(editor.getJSON());
+    };
+    if (provider.isSynced) seed();
+    else provider.on("synced", seed);
+    return () => {
+      provider.off("synced", seed);
+    };
+  }, [editor, collabActive, provider, doc.content]);
+
+  useEffect(() => {
+    editor?.setEditable(!readOnly);
+  }, [editor, readOnly]);
 
   useJumpToFocus(editor, (m) => setMsg(m ? t(m) : ""));
   useEffect(() => {
@@ -348,6 +514,16 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
     editor!.chain().focus().extendMarkRange("link").setLink({ href }).run();
   }
 
+  /** Server builds the file (Content-Disposition names it); we only trigger the download. */
+  async function exportDoc(format: "md" | "html") {
+    setMsg("");
+    try {
+      await downloadUrl(`/v1/docs/${doc.id}/export?format=${format}`);
+    } catch {
+      setMsg(t("exportFailed"));
+    }
+  }
+
   function insertCallout() {
     editor!.chain()
       .focus()
@@ -388,24 +564,51 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
               titleTimer.current = null;
             }
             const trimmed = title.trim();
-            if (!trimmed) return;
+            if (!trimmed || readOnly) return;
             void (async () => {
               try {
                 setState("saving");
-                await persist({ title: trimmed, content: contentRef.current });
+                await persist({
+                  title: trimmed,
+                  content: collabActive ? undefined : contentRef.current,
+                });
                 setState("saved");
               } catch {
                 setState("error");
               }
             })();
           }}
+          readOnly={readOnly}
         />
-        <SaveIndicator state={state} compact onRetry={() => save.current?.retry()} onSaveNow={() => save.current?.flush()} />
+        <SaveIndicator
+          state={state}
+          compact
+          liveState={liveState}
+          onRetry={() => save.current?.retry()}
+          onSaveNow={() => save.current?.flush()}
+        />
         <span className="tool-spacer" />
-        <div className="tool-avatars" aria-label={t("toolCollaborators")}>
-          <span title={meEmail || t("toolYou")}>{initials(meEmail || "you")}</span>
-          <span title="Mali">MA</span>
-        </div>
+        <PresenceAvatars peers={peers} fallbackEmail={meEmail} />
+        <button type="button" className="tool-btn" aria-label={t("historyTitle")} aria-expanded={historyOpen} onClick={() => setHistoryOpen((v) => !v)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M3 12a9 9 0 109-9 9 9 0 00-6.7 3L3 8" />
+            <path d="M3 3v5h5M12 7v5l3 2" />
+          </svg>
+          <span className="tool-btn-share-label">{t("historyTitle")}</span>
+        </button>
+        <ToolMenu
+          label={t("exportMenu")}
+          compactLabel
+          icon={
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+            </svg>
+          }
+          items={[
+            { key: "md", label: t("exportMd"), onSelect: () => exportDoc("md") },
+            { key: "html", label: t("exportHtml"), onSelect: () => exportDoc("html") },
+          ]}
+        />
         <Link href={`/workspaces/${workspaceId}/auth`} className="tool-btn">
           <span className="tool-btn-share-label">{t("share")}</span>
           <span className="tool-narrow-only">{t("share")}</span>
@@ -426,6 +629,15 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
             {t("reload")}
           </button>
         </div>
+      )}
+
+      {historyOpen && (
+        <HistoryPanel
+          kind="doc"
+          resourceId={doc.id}
+          canEdit={!readOnly && (role ? can(role, "edit") : true)}
+          onClose={() => setHistoryOpen(false)}
+        />
       )}
 
       <div className="tool-stage">
@@ -473,7 +685,7 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
           </nav>
         </aside>
 
-        <main className="tool-doc-main">
+        <div className="tool-doc-main">
           <FormatBar
             editor={editor}
             onLink={setLink}
@@ -532,7 +744,7 @@ function Loaded({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
           <p role="status" className="px-4 pb-4 min-h-5 text-sm text-muted">
             {msg}
           </p>
-        </main>
+        </div>
 
         <aside className="tool-right" ref={commentsRef as never} aria-label={t("toolComments")}>
           <h2 style={{ margin: "0 0 8px", fontSize: 12, textTransform: "uppercase", color: "var(--sn-text-muted)" }}>{t("toolComments")}</h2>

@@ -3,10 +3,10 @@ import type { CSSProperties } from "react";
 import { useT, type Key } from "@/lib/i18n";
 import { CAPS } from "@/lib/permissions";
 
-/** Chip class per role: owner is accented, viewer is muted, everyone else uses the default chip. */
+/** Chip class per role: owner/admin accented, viewer/commenter muted. */
 export function roleChipClass(role: string | undefined): string {
-  if (role === "owner") return "chip chip-owner";
-  if (role === "viewer") return "chip chip-muted";
+  if (role === "owner" || role === "admin") return "chip chip-owner";
+  if (role === "viewer" || role === "commenter") return "chip chip-muted";
   return "chip";
 }
 

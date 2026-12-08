@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/client-fetch";
 import { packageApi, type ContextPackage, type PackageCompare } from "@/lib/packages";
@@ -11,6 +11,8 @@ import { workspaceApi } from "@/lib/api";
 import { can } from "@/lib/permissions";
 import type { MemberRole } from "@/lib/workspace";
 import { useT } from "@/lib/i18n";
+import { downloadUrl } from "@/lib/download";
+import { ToolMenu } from "./ToolMenu";
 import { ErrorState, LoadingState } from "@/components/StatusUI";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -54,6 +56,11 @@ export function PackageReview({ workspaceId, packageId }: { workspaceId: string;
   const [runId, setRunId] = useState<string | null>(null);
   const [compare, setCompare] = useState<PackageCompare | null | undefined>(undefined);
   const [showCompare, setShowCompare] = useState(false);
+  const cid = useId();
+  const [otherId, setOtherId] = useState("");
+  const [otherErr, setOtherErr] = useState("");
+  const [otherBusy, setOtherBusy] = useState(false);
+  const [custom, setCustom] = useState<{ other: string; result: PackageCompare } | null>(null);
 
   useEffect(() => {
     Promise.all([packageApi.get(packageId), workspaceApi.get(workspaceId)])
@@ -181,6 +188,34 @@ export function PackageReview({ workspaceId, packageId }: { workspaceId: string;
   const shortHash = pkg.content_hash.slice(0, 8) + "…" + pkg.content_hash.slice(-4);
   const canSend = can(role, "send");
   const hasPrevious = !!compare;
+  const shown = custom ? custom.result : compare;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  async function runCompareOther(e: FormEvent) {
+    e.preventDefault();
+    const other = otherId.trim();
+    setOtherErr("");
+    if (!UUID_RE.test(other)) return setOtherErr(t("pkgCompareBadId"));
+    setOtherBusy(true);
+    try {
+      const r = await packageApi.compare(packageId, other);
+      if (r) setCustom({ other, result: r });
+      else setOtherErr(t("pkgCompareNotFound"));
+    } catch {
+      setOtherErr(t("pkgCompareFailed"));
+    } finally {
+      setOtherBusy(false);
+    }
+  }
+
+  async function exportPkg(format: "json" | "md") {
+    setMsg("");
+    try {
+      await downloadUrl(`/v1/packages/${packageId}/export?format=${format}`);
+    } catch {
+      setMsg(t("exportFailed"));
+    }
+  }
 
   async function send() {
     setBusy(true);
@@ -225,12 +260,19 @@ export function PackageReview({ workspaceId, packageId }: { workspaceId: string;
         <button
           type="button"
           className="tool-btn tool-wide-only"
-          disabled={!hasPrevious}
+          aria-expanded={showCompare}
           title={hasPrevious ? t("toolCompareLast") : t("toolCompareUnavailable")}
-          onClick={() => hasPrevious && setShowCompare((v) => !v)}
+          onClick={() => setShowCompare((v) => !v)}
         >
           {t("toolCompareLast")}
         </button>
+        <ToolMenu
+          label={t("exportMenu")}
+          items={[
+            { key: "json", label: t("exportPkgJson"), onSelect: () => exportPkg("json") },
+            { key: "md", label: t("exportPkgMd"), onSelect: () => exportPkg("md") },
+          ]}
+        />
         <button type="button" className="tool-btn" aria-label={t("lang")} onClick={() => setLang(lang === "en" ? "th" : "en")}>
           {t("lang")}
         </button>
@@ -295,34 +337,70 @@ export function PackageReview({ workspaceId, packageId }: { workspaceId: string;
           <p className="mt-2">
             <strong>{t("packageHash")}</strong> <code>{pkg.content_hash}</code>
           </p>
-          {showCompare && compare ? (
+          {showCompare ? (
             <div className="tool-compare" role="region" aria-label={t("toolCompareTitle")}>
-              <strong>{t("toolCompareTitle")}</strong>
-              <p>
-                {compare.hash_equal ? t("toolCompareHashSame") : t("toolCompareHashDiff")}
-                <br />
-                <code>{compare.previous.content_hash.slice(0, 12)}…</code>
-                {" → "}
-                <code>{pkg.content_hash.slice(0, 12)}…</code>
-              </p>
-              <p>
-                {t("toolCompareAdded", { n: compare.added.length })} · {t("toolCompareRemoved", { n: compare.removed.length })} ·{" "}
-                {t("toolCompareRevChanged", { n: compare.revision_changed.length })}
-              </p>
-              {compare.revision_changed.length > 0 ? (
-                <ul className="mt-1 list-disc pl-4 text-sm">
-                  {compare.revision_changed.map((r) => (
-                    <li key={r.id}>
-                      {(names[r.id] || r.id.slice(0, 8)) + ` ${r.from}→${r.to}`}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <strong>{custom ? t("pkgCompareTitleOther", { id: custom.other.slice(0, 8) }) : t("toolCompareTitle")}</strong>
+              {shown ? (
+                <>
+                  <p>
+                    {shown.hash_equal ? t("toolCompareHashSame") : t("toolCompareHashDiff")}
+                    <br />
+                    <code>{shown.previous.content_hash.slice(0, 12)}…</code>
+                    {" → "}
+                    <code>{pkg.content_hash.slice(0, 12)}…</code>
+                  </p>
+                  <p>
+                    {t("toolCompareAdded", { n: shown.added.length })} · {t("toolCompareRemoved", { n: shown.removed.length })} ·{" "}
+                    {t("toolCompareRevChanged", { n: shown.revision_changed.length })}
+                  </p>
+                  {shown.revision_changed.length > 0 ? (
+                    <ul className="mt-1 list-disc pl-4 text-sm">
+                      {shown.revision_changed.map((r) => (
+                        <li key={r.id}>{(names[r.id] || r.id.slice(0, 8)) + ` ${r.from}→${r.to}`}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              ) : (
+                <p className="text-muted">{t("toolCompareUnavailable")}</p>
+              )}
+              <form onSubmit={runCompareOther} noValidate className="mt-3">
+                <label htmlFor={`${cid}-o`} className="block text-sm font-semibold">
+                  {t("pkgCompareWith")}
+                </label>
+                <input
+                  id={`${cid}-o`}
+                  className="field mt-1"
+                  value={otherId}
+                  placeholder={t("pkgCompareOtherId")}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-invalid={otherErr ? true : undefined}
+                  aria-describedby={`${cid}-oe`}
+                  onChange={(e) => {
+                    setOtherId(e.target.value);
+                    setOtherErr("");
+                  }}
+                />
+                <p id={`${cid}-oe`} role="alert" className="field-err" style={{ minHeight: 18 }}>
+                  {otherErr}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  <button type="submit" className="tool-btn" disabled={otherBusy || !otherId.trim()}>
+                    {t("pkgCompareRun")}
+                  </button>
+                  {custom && compare ? (
+                    <button type="button" className="tool-btn" onClick={() => setCustom(null)}>
+                      {t("toolCompareLast")}
+                    </button>
+                  ) : null}
+                </div>
+              </form>
             </div>
           ) : null}
         </aside>
 
-        <main className="tool-preview">
+        <div className="tool-preview">
           <div className="pane">
             <h2 style={{ margin: "0 0 8px" }}>
               {t("toolPreview")} ·{" "}
@@ -371,7 +449,7 @@ export function PackageReview({ workspaceId, packageId }: { workspaceId: string;
               </div>
             ) : null}
           </div>
-        </main>
+        </div>
 
         <aside className="tool-right">
           <h2 style={{ margin: "0 0 8px", fontSize: 12, textTransform: "uppercase", color: "var(--sn-text-muted)" }}>{t("toolVsAcceptance")}</h2>

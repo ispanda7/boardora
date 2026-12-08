@@ -1,8 +1,24 @@
 /** Pure rules for BRD-E1-S1 (workspace + invites). No I/O, so they are unit-tested. */
 
-export const INVITE_ROLES = ["editor", "viewer", "sender", "agent"] as const;
+/** Roles assignable via invite / role menu (not owner — use transfer). */
+export const INVITE_ROLES = ["admin", "editor", "commenter", "viewer", "sender", "agent"] as const;
 export type InviteRole = (typeof INVITE_ROLES)[number];
 export type MemberRole = InviteRole | "owner";
+
+/** Roles allowed on reusable workspace invite links. */
+export const LINK_INVITE_ROLES = ["viewer", "commenter", "editor"] as const;
+export type LinkInviteRole = (typeof LINK_INVITE_ROLES)[number];
+
+/** Display / matrix column order. */
+export const ROLE_ORDER: MemberRole[] = [
+  "owner",
+  "admin",
+  "editor",
+  "commenter",
+  "viewer",
+  "sender",
+  "agent",
+];
 
 export const NAME_MIN = 3;
 export const NAME_MAX = 50;

@@ -12,22 +12,27 @@ function isToolSurface(pathname: string): boolean {
   return false;
 }
 
-/** /workspaces and /workspaces/:id/... pages draw their own chrome with AppShell. */
+/** /workspaces, /workspaces/:id/... and /account draw their own chrome with AppShell. */
 function ownsChrome(pathname: string): boolean {
-  return pathname === "/workspaces" || pathname.startsWith("/workspaces/");
+  return pathname === "/workspaces" || pathname.startsWith("/workspaces/") || pathname === "/account";
+}
+
+/** Pre-sign-in pages: no app header, just the language button. */
+function isBareRoute(pathname: string): boolean {
+  return pathname.startsWith("/login") || pathname.startsWith("/join") || pathname.startsWith("/reset-password");
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useT();
   const pathname = usePathname() || "";
-  const bare = pathname.startsWith("/login") || pathname.startsWith("/join");
+  const bare = isBareRoute(pathname);
   const tool = isToolSurface(pathname);
 
   const langBtn = (
     <button
       type="button"
       onClick={() => setLang(lang === "en" ? "th" : "en")}
-      className="min-h-11 min-w-11 rounded-md border border-line bg-white px-3 text-sm hover:bg-surface-2"
+      className="min-h-11 min-w-11 rounded-md border border-line bg-bg px-3 text-sm hover:bg-surface-2"
       aria-label={t("lang")}
     >
       {t("lang")}

@@ -9,17 +9,26 @@ import { workspaceBase } from "@/components/shell/nav";
 
 export type SettingsSection = "general" | "members" | "sign-in" | "danger";
 
-const ITEMS: { id: SettingsSection; path: string; label: Key; ownerOnly?: boolean; danger?: boolean }[] = [
+const ITEMS: {
+  id: SettingsSection;
+  path: string;
+  label: Key;
+  /** Visible when the member can manage members (owner/admin). */
+  manageOnly?: boolean;
+  /** Visible when the member can access danger / SSO secrets (owner). */
+  settingsOnly?: boolean;
+  danger?: boolean;
+}[] = [
   { id: "general", path: "", label: "setGeneral" },
   { id: "members", path: "/members", label: "wsMembers" },
-  { id: "sign-in", path: "/sign-in", label: "wsSignIn", ownerOnly: true },
-  { id: "danger", path: "/danger", label: "setDanger", ownerOnly: true, danger: true },
+  { id: "sign-in", path: "/sign-in", label: "wsSignIn", manageOnly: true },
+  { id: "danger", path: "/danger", label: "setDanger", settingsOnly: true, danger: true },
 ];
 
 /**
  * Workspace settings frame: AppShell + the left settings sub-list (General, Members, Sign-in methods,
- * Danger zone) + a body column. Sections that need owner rights are hidden once the role is known
- * to be lower (the pages and the server still check).
+ * Danger zone) + a body column. Sign-in is shown to owner and admin (admin is read-only there); Danger
+ * zone is owner only. Both are hidden once the role is known to be lower (pages and server still check).
  */
 export function SettingsLayout({
   workspaceId,
@@ -37,7 +46,8 @@ export function SettingsLayout({
   const { t } = useT();
   const base = `${workspaceBase(workspaceId)}/settings`;
   const current = ITEMS.find((i) => i.id === active)!;
-  const owner = role ? can(role, "manage_members") : true;
+  const manage = role ? can(role, "manage_members") : true;
+  const settings = role ? can(role, "manage_settings") || can(role, "transfer_ownership") : true;
 
   return (
     <AppShell
@@ -50,7 +60,12 @@ export function SettingsLayout({
     >
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={t("wsSettings")}>
-          {ITEMS.filter((i) => !i.ownerOnly || owner || i.id === active).map((i) => {
+          {ITEMS.filter((i) => {
+            if (i.id === active) return true;
+            if (i.settingsOnly) return settings;
+            if (i.manageOnly) return manage;
+            return true;
+          }).map((i) => {
             const on = i.id === active;
             const cls = [on ? "active" : "", i.danger ? "danger" : ""].filter(Boolean).join(" ") || undefined;
             return (

@@ -8,9 +8,10 @@ import {
   validChipEmails,
   type EmailChip,
 } from "@/lib/email-chips";
-import { INVITE_ROLES, MAX_INVITES_PER_BATCH, type InviteRole } from "@/lib/workspace";
+import { INVITE_ROLES, LINK_INVITE_ROLES, MAX_INVITES_PER_BATCH, type InviteRole, type LinkInviteRole } from "@/lib/workspace";
 import { IconClose } from "@/components/shell/icons";
 import { useFocusTrap } from "@/components/shell/hooks";
+import type { InviteLink } from "@/lib/api";
 
 type Props = {
   open: boolean;
@@ -41,9 +42,12 @@ function DrawerBody({ workspaceId, workspaceName, memberEmails, onClose, onSent 
   const [chips, setChips] = useState<EmailChip[]>([]);
   const [text, setText] = useState("");
   const [role, setRole] = useState<InviteRole>("editor");
-  // The invites API has no message field yet, so this note is not sent. Kept so the layout matches the design.
   const [message, setMessage] = useState("");
   const [linkOn, setLinkOn] = useState(false);
+  const [linkRole, setLinkRole] = useState<LinkInviteRole>("viewer");
+  const [inviteLink, setInviteLink] = useState<InviteLink | null>(null);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkNote, setLinkNote] = useState("");
   const [copy, setCopy] = useState<"" | "ok" | "fail">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -91,15 +95,68 @@ function DrawerBody({ workspaceId, workspaceName, memberEmails, onClose, onSent 
     commit(`${text}${pasted}`);
   }
 
-  const link = `${typeof window === "undefined" ? "" : window.location.origin}/login/${workspaceId}`;
   async function copyLink() {
+    if (!inviteLink?.url) return;
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(inviteLink.url);
       setCopy("ok");
     } catch {
       setCopy("fail");
     }
     window.setTimeout(() => setCopy(""), 2500);
+  }
+
+  /** Revokes the link made in this session. Returns false (and shows an error) if the server refused. */
+  async function revokeCurrent(): Promise<boolean> {
+    if (!inviteLink?.id) return true;
+    try {
+      await workspaceApi.revokeInviteLink(workspaceId, inviteLink.id);
+      return true;
+    } catch {
+      setError(t("memActionFailed"));
+      return false;
+    }
+  }
+
+  /** Switch on = create a reusable link; switch off or Revoke = revoke it. */
+  async function toggleInviteLink() {
+    setLinkBusy(true);
+    setError("");
+    setLinkNote("");
+    try {
+      if (linkOn) {
+        if (!(await revokeCurrent())) return;
+        setInviteLink(null);
+        setLinkOn(false);
+        setLinkNote(t("memInviteLinkRevoked"));
+        return;
+      }
+      setInviteLink(await workspaceApi.createInviteLink(workspaceId, linkRole));
+      setLinkOn(true);
+    } catch {
+      setError(t("memInviteLinkFailed"));
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
+  /** A link's role is fixed when it is made, so changing the role revokes the old link and issues a new one. */
+  async function changeLinkRole(next: LinkInviteRole) {
+    if (next === linkRole) return;
+    setLinkBusy(true);
+    setError("");
+    setCopy("");
+    try {
+      const fresh = await workspaceApi.createInviteLink(workspaceId, next);
+      const old = inviteLink;
+      setInviteLink(fresh);
+      setLinkRole(next);
+      if (old?.id) await workspaceApi.revokeInviteLink(workspaceId, old.id).catch(() => undefined);
+    } catch {
+      setError(t("memInviteLinkFailed"));
+    } finally {
+      setLinkBusy(false);
+    }
   }
 
   async function send() {
@@ -112,7 +169,7 @@ function DrawerBody({ workspaceId, workspaceName, memberEmails, onClose, onSent 
     setBusy(true);
     setError("");
     try {
-      const r = await workspaceApi.invite(workspaceId, emails, role);
+      const r = await workspaceApi.invite(workspaceId, emails, role, message);
       if (r.sent > 0) onSent(r);
       else setError(t("memInviteFailed"));
     } catch {
@@ -228,7 +285,7 @@ function DrawerBody({ workspaceId, workspaceName, memberEmails, onClose, onSent 
           <div className="toggle-row">
             <div>
               <strong id={`${id}-link-l`} style={{ fontSize: 13 }}>
-                {t("memLinkTitle")}
+                {t("memInviteLinkOn")}
               </strong>
               <div id={`${id}-link-h`} className="tiny muted">
                 {t("memLinkHelp")}
@@ -241,30 +298,62 @@ function DrawerBody({ workspaceId, workspaceName, memberEmails, onClose, onSent 
               aria-labelledby={`${id}-link-l`}
               aria-describedby={`${id}-link-h`}
               className={linkOn ? "toggle" : "toggle off"}
-              onClick={() => setLinkOn((v) => !v)}
+              disabled={linkBusy}
+              onClick={() => void toggleInviteLink()}
             />
           </div>
-          {linkOn && (
-            <div className="row" style={{ marginTop: 8, flexWrap: "nowrap" }}>
-              <input
+          {linkOn && inviteLink && (
+            <>
+              <label className="lbl" htmlFor={`${id}-link-role`} style={{ marginTop: 8 }}>
+                {t("memInviteLinkRole")}
+              </label>
+              <select
+                id={`${id}-link-role`}
                 className="field"
-                readOnly
-                value={link}
-                aria-label={t("memLinkLabel")}
-                style={{ fontSize: 12, flex: 1, minWidth: 0 }}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <button type="button" className="btn btn-ghost btn-sm" onClick={copyLink}>
-                {copy === "ok" ? t("memLinkCopied") : t("memLinkCopy")}
-              </button>
-            </div>
+                value={linkRole}
+                disabled={linkBusy}
+                onChange={(e) => void changeLinkRole(e.target.value as LinkInviteRole)}
+              >
+                {LINK_INVITE_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`role_${r}` as const)}
+                  </option>
+                ))}
+              </select>
+              <div className="row" style={{ marginTop: 8, flexWrap: "nowrap" }}>
+                <input
+                  className="field"
+                  readOnly
+                  value={inviteLink.url}
+                  aria-label={t("memLinkLabel")}
+                  style={{ fontSize: 12, flex: 1, minWidth: 0 }}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <button type="button" className="btn btn-ghost btn-sm" onClick={copyLink}>
+                  {copy === "ok" ? t("memLinkCopied") : t("memLinkCopy")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={linkBusy}
+                  onClick={() => void toggleInviteLink()}
+                >
+                  {t("memInviteLinkRevoke")}
+                </button>
+              </div>
+            </>
           )}
           <p role="status" className="field-err" style={{ minHeight: 0 }}>
             {copy === "fail" ? t("memLinkCopyFailed") : ""}
           </p>
           <span className="sr-only" role="status">
-            {copy === "ok" ? t("memLinkCopied") : ""}
+            {linkBusy ? t("memInviteLinkCreating") : copy === "ok" ? t("memLinkCopied") : linkNote}
           </span>
+          {linkNote && !linkOn && (
+            <p className="tiny muted" aria-hidden="true" style={{ margin: "4px 0 0" }}>
+              {linkNote}
+            </p>
+          )}
         </div>
 
         <footer>

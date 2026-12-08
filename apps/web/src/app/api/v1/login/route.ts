@@ -29,16 +29,28 @@ export async function POST(req: Request) {
     return err(401, "INVALID_CREDENTIALS", "Incorrect email or password");
   }
   if (body.workspace_id) {
-    const { rows: mem } = await query(
-      `SELECT 1 FROM memberships WHERE workspace_id = $1 AND user_id = $2 AND joined_at IS NOT NULL`,
+    const { rows: mem } = await query<{ role: string }>(
+      `SELECT role FROM memberships WHERE workspace_id = $1 AND user_id = $2 AND joined_at IS NOT NULL`,
       [body.workspace_id, u.id],
     );
     if (!mem.length) {
       hitRateLimit(key, 10, 5 * 60_000);
       return err(403, "NOT_MEMBER", "Not a member of this workspace");
     }
+    // When SSO is required, only the workspace owner may use password as break-glass.
+    const { rows: wa } = await query<{ sso_required: boolean }>(
+      `SELECT sso_required FROM workspace_auth WHERE workspace_id = $1`,
+      [body.workspace_id],
+    );
+    if (wa[0]?.sso_required && mem[0]!.role !== "owner") {
+      hitRateLimit(key, 10, 5 * 60_000);
+      return err(403, "SSO_REQUIRED", "This workspace requires single sign-on");
+    }
   }
   clearRateLimit(key);
-  await createSession(u.id, body.remember !== false);
+  const ua = req.headers.get("user-agent") || undefined;
+  const xf = req.headers.get("x-forwarded-for");
+  const ip = xf ? xf.split(",")[0]!.trim() : req.headers.get("x-real-ip") || "local";
+  await createSession(u.id, body.remember !== false, { authVia: "password", userAgent: ua, ip });
   return json({ ok: true });
 }
