@@ -61,13 +61,26 @@
 
 ## Post-MVP owner decisions
 
-Draft 6 Dec 2026 (Asia/Bangkok). Recommendations only — do not implement in this pass.
+Draft 6 Dec 2026 (Asia/Bangkok). Updated 7 Dec 2026 after M1–M5 shipped on `feat/full-v1` (uncommitted). Recommendations only unless noted as already implemented.
 
-| Topic | Recommendation |
-|---|---|
-| Real SSO | Use Keycloak OIDC on the shared `dev-keycloak` realm `boardora` for development. Owner then picks the production IdP (Okta / Entra / Google Workspace / customer Keycloak). Wire email+password as fallback until `sso_required` is on. |
-| Deploy target / hosting | Container on the team’s existing k3d → cloud Kubernetes path (aligns with D5-A). Keep Postgres managed separately (dev-db today). Avoid locking an edge-only host until realtime needs are known. |
-| Production object storage + backups | S3 or Cloudflare R2 for images (MinIO bucket `boardora` already used in dev). Nightly DB dumps + object-versioning or cross-bucket replication; retain ≥30 days. |
-| Email provider for invites / notifications | Pick one transactional provider (Resend, Postmark, or SES). Start with invite + “package sent” mail only; keep Mailpit for local. |
-| Realtime collaboration (Yjs) timing | After MVP path is stable and paid interest is clear. Ship presence later; conflict-free board/doc sync is a dedicated milestone, not a soft add-on. |
-| Paid services | Defer pricing UI. Instrument seat + package-send events now so later billing can choose per-seat (recommended default) or package metered add-on. |
+| Topic | Status | Recommendation |
+|---|---|---|
+| Real SSO | **Done in dev (M2)** | Keep Keycloak realm `boardora` for local. For production pick one IdP (Okta / Entra / Google Workspace / customer Keycloak); keep email+password as break-glass until `sso_required` is on. |
+| Realtime collaboration (Yjs) | **Done early (M3)** | Keep Hocuspocus on a dedicated process (`:3101`). Scale with sticky sessions or a shared Redis pub/sub before multi-replica; do not fold the WS server into serverless. |
+| History / export / import / FTS / theme / PAT | **Done (M4)** | Keep revision stores as `board_versions` / `doc_versions`. PAT stays GET-only for board/doc/package until a paid API tier needs write scopes. |
+| Deploy target / hosting | Open | Container on the team’s existing k3d → cloud Kubernetes path (aligns with D5-A). Keep Postgres managed separately (dev-db today). Avoid locking an edge-only host. |
+| Production object storage + backups | Open | S3 or Cloudflare R2 for images (MinIO bucket `boardora` already used in dev). Nightly DB dumps + object-versioning or cross-bucket replication; retain ≥30 days. |
+| Email provider for invites / notifications | Open | Pick one transactional provider (Resend, Postmark, or SES). Start with invite + “package sent” + password-reset mail; keep Mailpit for local. |
+| CSP enforcing | Open | Stay on Report-Only until a week of clean `/api/v1/csp-report` in staging. Then enforce with Excalidraw/TipTap/font CDN allowlists already in `next.config.ts`. |
+| Workspace sub-projects (F-WS-4) | Open | Defer. Ship flat workspace + roles first; add sub-projects only if enterprise trials ask for them. |
+| MCP / repo-write agent gateway | Open | Out of scope for full-v1. Revisit after paid interest; keep PAT REST as the narrow automation surface. |
+| Paid services / pricing | Open | Defer pricing UI. Instrument seat + package-send events now so later billing can choose per-seat (recommended default) or package metered add-on. |
+| Dark theme polish | Open | Light remains default. Sweep hard-coded `#fff` tool chrome (board/doc status cards) on the next UX pass; do not block release. |
+| Multi-replica collab + restore UX | Open | After restore, force connected peers to reload (banner or SSE). Document that collab peers can hold stale Yjs until reload. |
+
+## Remaining decisions — ask owner when ready
+
+1. **Production IdP** — Okta vs Entra vs Google vs self-hosted Keycloak (affects redirect URI ops and SCIM later).
+2. **First paid plan shape** — per-seat monthly (recommended) vs workspace+sender vs package metered.
+3. **When to enforce CSP** — after staging report noise is near zero (recommended) vs leave Report-Only through first external pilot.
+4. **Commit / PR of `feat/full-v1`** — owner must explicitly approve commit+push (agents must not commit unless asked).

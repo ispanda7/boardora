@@ -1,4 +1,68 @@
-# บันทึกความคืบหน้า Boardora
+﻿# บันทึกความคืบหน้า Boardora
+
+## 2026-12-07 02:17 น. (เวลาไทย)
+
+### M6 — enterprise UX audit ทุกหน้า (ยังไม่ commit)
+- แก้ P0 ก่อนถ่ายภาพ: CollaborationCaret CSS, purge e2e artefacts + cleanup ใน smoke, presence dedupe ต่อ user, ชื่อแพ็กเกจ `Launch PRD · vN`, dark pkg-strip/tokens
+- BEFORE/AFTER: desktop/tablet/mobile × EN/TH × light/dark → `C:\Users\sgweerasak\grokbot-shots\boardora\ux-audit\` (326+326 PNG) + `manifest.json`
+- เอกสาร `docs/UX-AUDIT-ENTERPRISE.md`; แก้ landmark/login main, not-found/error, contrast ของ comment ที่ resolve แล้ว
+- Checks: typecheck + vitest 216 + e2e (+axe) + gitleaks; `/` → 200
+- สถานะเต็ม: `D:\dev\grokbot\tempfile\full\M6-status.md`
+
+
+## 2026-12-07 01:23 น. (เวลาไทย)
+
+### M5 — final verification + screenshots (ยังไม่ commit)
+- แก้ rename บอร์ด/ชื่อเอกสารตอน collab เปิด: metadata-only PUT ไม่ 409 เมื่อ revision ถูก bump โดย Hocuspocus; client retry ชื่อเมื่อ conflict; e2e รอ PUT rename
+- Presence: รวมแท็บ/เซสชันอื่นของ user เดียวกันใน avatar bar (เดิมกรองทิ้ง)
+- Checks: typecheck + vitest 213 + e2e (+axe) + gitleaks; `/` → 200; collab `:3101` + Mailpit `:8025`
+- ภาพจริง 21 ฉาก × desktop 1440×900 + mobile 390×844 → `C:\Users\sgweerasak\grokbot-shots\boardora\full\` + `manifest.json` (42 PNG)
+- อัปเดต `docs/design-phase/OWNER-DECISIONS.md` (remaining decisions + recommendations)
+- สถานะเต็ม: `D:\dev\grokbot\tempfile\full\M5-status.md`
+
+## 2026-12-07 01:06 น. (เวลาไทย)
+
+### M4 — remaining PRD features (ยังไม่ commit)
+- History: แผงเวอร์ชันบอร์ด/เอกสาร (list / preview / restore→revision ใหม่ / manual snapshot); diff สรุปบล็อกเอกสาร; package compare any two
+- Export/import: doc MD+HTML; board PNG/SVG/`.excalidraw`; package JSON+MD; workspace zip (owner/admin); import `.excalidraw` + Markdown
+- Search: `search_text` + tsvector/trigram; ⌘K กลุ่มผล + highlight; ตามสิทธิ์สมาชิก
+- Auth: forgot/reset password (Mailpit, token 30 นาทีใช้ครั้งเดียว), change password + PAT ที่ `/account`; remember me คงเดิม
+- Theme toggle light/dark (prefs + localStorage + script กัน FOUC); TipTap tables; doc templates PRD/Spec/Meeting; F-BOARD-5 note→doc links sync
+- CSP Report-Only + `POST /api/v1/csp-report` (สรุปไม่มี PII); PAT Bearer บน GET board/doc/package; MCP/repo-write นอกขอบเขต
+- Gap polish spacing Home/Members/Workspaces + Thai density
+- Checks: typecheck + vitest 213 + e2e (+axe) + gitleaks; `/` → 200
+- สถานะเต็ม: `D:\dev\grokbot\tempfile\full\M4-status.md`
+
+## 2026-12-07 00:24 น. (เวลาไทย)
+
+### M3 — realtime collaboration (Hocuspocus / Yjs) (ยังไม่ commit)
+- Collab server `apps/web/collab/server.mjs` บน `0.0.0.0:3101` (`pnpm collab`); Y state ใน `collab_docs`; `onStoreDocument` เขียน `docs.content` / `boards.scene` + bump revision + refs
+- Ticket `GET /api/v1/collab/ticket?doc=…` (HMAC จาก `app_secrets.collab_hmac`); editors+ เขียน, commenter/viewer/sender read-only
+- Docs: TipTap Collaboration + CollaborationCaret; Boards: Y.Map + reconcileElements + awareness/collaborators
+- SaveIndicator: Live / Reconnecting… / Offline; SSE `GET /api/v1/notifications/stream` + poll fallback
+- ทดสอบ: unit ticket/reconcile/readOnly; e2e สอง context sync doc+board ≤5s + viewer อ่านอย่างเดียว; typecheck + vitest 171 + gitleaks; พอร์ต 3101 ต้องกฎไฟร์วอลล์แบบ Tailscale เหมือน 3100 (owner)
+- สถานะเต็ม: `D:\dev\grokbot\tempfile\full\M3-status.md`
+
+## 2026-12-07 00:16 น. (เวลาไทย)
+
+### M2 — real SSO via Keycloak OIDC (ยังไม่ commit)
+- OIDC Authorization Code + PKCE + state + nonce (`openid-client` v6) ต่อ `KEYCLOAK_ISSUER`; routes start/callback; flow cookie เข้ารหัสด้วย `app_secrets` / `SESSION_SECRET`
+- `user_identities` + ลิงก์ identity (login / link email / JIT เมื่อ invite หรือ `sso_signup`); หน้า ask-admin เมื่อไม่มีสิทธิ์
+- Settings → Sign-in v2: การ์ด SSO/OIDC จริง (issuer + client id), Test = discovery+JWKS, Require SSO, รายการเซสชัน + revoke + ป้าย SSO
+- Login: Continue with SSO; owner break-glass เมื่อบังคับ SSO; logout เรียก Keycloak `end_session_endpoint`
+- ทดสอบ: unit pkce/claims/link; e2e SSO ด้วย KEYCLOAK_TEST_*; typecheck + vitest 157 + gitleaks; `/` → 200
+- สถานะเต็ม: `D:\dev\grokbot\tempfile\full\M2-status.md`
+
+## 2026-12-06 23:40 น. (เวลาไทย)
+
+### M1 — roles, mailer, invites, notifications, gap fixes (ยังไม่ commit)
+- Roles: เพิ่ม `admin` / `commenter`; ขยาย `CAPS` (comment, manage_settings, transfer_ownership) + unit test ทุก role×action; migration CHECK แบบ idempotent
+- Transfer ownership (owner → เป้าหมายเป็น owner, ตัวเองเป็น admin); admin จัดการสมาชิกได้ แต่ดู sign-in อย่างเดียว / ไม่แก้ SSO secrets
+- Mailer: `src/lib/server/mailer.ts` (SMTP Mailpit / log fallback) + เทมเพลต EN/TH (invite, mention, comment, password-reset สำหรับ M4)
+- Invites: เก็บ `message`, ส่งอีเมลลิงก์ `/join/<token>`; invite_links; notifications + user_prefs; bell poll 30s
+- Members ⋯ menu; activity เป็นประโยค EN/TH; ลบ AuthConfigForm/WorkspaceSubnav; `?empty=1` (dev); FAB ไม่ทับ bulk bar
+- Checks: typecheck + vitest 144 ผ่าน; e2e (+ Mailpit invite) ผ่าน; gitleaks ไม่มี leak; `/` → 200 บน :3100
+- สถานะเต็ม: `D:\dev\grokbot\tempfile\full\M1-status.md`
 
 ## 2026-12-06 21:50 น. (เวลาไทย)
 
